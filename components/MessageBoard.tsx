@@ -1,0 +1,259 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+type Message = {
+  id: string;
+  content: string;
+  createdAt: string;
+  expiresAt: string;
+};
+
+const CHAR_CAP = 2000;
+const CHAR_WARN = 1800;
+
+function formatTimeLeft(expiresAt: string): string {
+  const end = new Date(expiresAt).getTime();
+  const now = Date.now();
+  const ms = Math.max(0, end - now);
+  const h = Math.floor(ms / (1000 * 60 * 60));
+  const m = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
+  const s = Math.floor((ms % (1000 * 60)) / 1000);
+  if (h <= 0 && m <= 0 && s <= 0) return "≤0s";
+  if (h <= 0 && m <= 0) return `${s}s left`;
+  if (h <= 0) return `${m}m left`;
+  return `${h}h ${m.toString().padStart(2, "0")}m left`;
+}
+
+function formatPostedAt(iso: string): string {
+  const d = new Date(iso);
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd} · ${hh}:${mi}:${ss}`;
+}
+
+export function MessageBoard() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [feedRefreshing, setFeedRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const trimmedDraft = useMemo(() => draft.trim(), [draft]);
+
+  const load = useCallback(async (opts?: { isRefresh?: boolean }) => {
+    if (opts?.isRefresh) {
+      setFeedRefreshing(true);
+    } else {
+      setLoading(true);
+    }
+    setError(null);
+    try {
+      const res = await fetch("/api/messages");
+      if (!res.ok) throw new Error("Failed to load messages");
+      const data = (await res.json()) as { messages: Message[] };
+      setMessages(data.messages);
+    } catch {
+      setError("Could not load the feed. Try again.");
+    } finally {
+      setLoading(false);
+      setFeedRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const charCount = draft.length;
+  const warnChars = charCount >= CHAR_WARN;
+  const invalidLength = charCount > CHAR_CAP || trimmedDraft.length < 1;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const content = draft.trim();
+    if (!content || submitting || invalidLength || charCount > CHAR_CAP) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Post failed");
+        return;
+      }
+      setDraft("");
+      setMessages((prev) => [data.message as Message, ...prev]);
+    } catch {
+      setError("Network error. Try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function removeMessage(id: string) {
+    if (!confirm("Remove this post from the board?")) return;
+    try {
+      const res = await fetch(`/api/messages/${id}`, { method: "DELETE" });
+      if (!res.ok && res.status !== 204) {
+        setError("Could not remove message.");
+        return;
+      }
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    } catch {
+      setError("Could not remove message.");
+    }
+  }
+
+  const disablePost =
+    submitting ||
+    feedRefreshing ||
+    loading ||
+    !trimmedDraft ||
+    invalidLength ||
+    charCount > CHAR_CAP;
+
+  const fieldRing =
+    "focus-visible:border-cyan-400/60 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(167,239,247,0.35),0_0_0_2px_rgba(109,212,237,0.28),0_0_26px_-4px_rgba(147,159,246,0.35)]";
+
+  return (
+    <div className="flex flex-1 flex-col gap-11">
+      <div aria-live="polite" aria-atomic="true" className="sr-only">
+        {submitting ? "Posting your message." : ""}
+        {feedRefreshing && !loading ? "Refreshing messages." : ""}
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="glass-panel flex flex-col gap-5 rounded-[1.375rem] p-6 sm:gap-[1.375rem] sm:p-8"
+        noValidate
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <label htmlFor="content" className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm">
+            New whisper
+          </label>
+          <button
+            type="button"
+            onClick={() => void load({ isRefresh: true })}
+            disabled={loading || submitting || feedRefreshing}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.165] bg-white/[0.05] px-3.5 py-2 font-mono text-[11px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] disabled:cursor-not-allowed disabled:opacity-[0.42]"
+          >
+            <span aria-hidden>{feedRefreshing ? "◌" : "↻"}</span>
+            {feedRefreshing ? "Refreshing…" : "Refresh feed"}
+          </button>
+        </div>
+        <textarea
+          id="content"
+          name="content"
+          rows={5}
+          maxLength={CHAR_CAP}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Whisper something into the board…"
+          className={`min-h-[10rem] w-full resize-y rounded-[1rem] border border-white/[0.138] bg-[rgba(4,6,10,0.48)] px-4 py-[1.0625rem] text-[15px] leading-relaxed text-neutral-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.28)] outline-none outline-offset-2 placeholder:text-neutral-500 active:border-white/22 sm:text-base ${fieldRing}`}
+        />
+        <div className="flex flex-wrap items-center gap-5 pt-1">
+          <button
+            type="submit"
+            disabled={disablePost}
+            className={`rounded-xl px-7 py-3.5 text-sm font-semibold outline-none outline-offset-2 transition-[transform,opacity,filter,shadow] hover:brightness-[1.04] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 focus-visible:ring-2 focus-visible:ring-cyan-200/72 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] sm:min-h-[44px] ${
+              disablePost
+                ? "cursor-not-allowed border border-neutral-700/55 bg-neutral-900/72 text-neutral-500 shadow-none saturate-[0.35] grayscale-[0.22] contrast-[0.95]"
+                : "border border-white/15 bg-linear-to-br from-[#dcf7ff] via-[#71dcef] to-[#7ea5ff] text-[#081018] shadow-[0_14px_40px_-10px_rgba(34,188,226,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] contrast-[1.02]"
+            }`}
+          >
+            {submitting ? "Posting…" : "Post"}
+          </button>
+          <span
+            className={`font-mono text-xs tabular-nums tracking-tight sm:text-[13px] ${warnChars ? "text-amber-200/[0.95]" : "text-neutral-500"}`}
+            aria-live="polite"
+          >
+            {charCount} / {CHAR_CAP}
+          </span>
+        </div>
+      </form>
+
+      <div aria-live="assertive" role="alert">
+        {error ? (
+          <p className="relative isolate overflow-hidden rounded-[1rem] border border-red-400/43 bg-linear-to-br from-[rgba(74,21,37,0.58)] via-[rgba(48,14,26,0.52)] to-[rgba(42,22,62,0.36)] px-5 py-[0.9375rem] text-sm text-red-100 shadow-[inset_0_1px_0_rgba(255,235,239,0.12),inset_0_-1px_0_rgba(10,8,14,0.35)] backdrop-blur-md">
+            <span className="pointer-events-none absolute inset-x-[-12%] top-0 z-0 block h-[1px] bg-linear-to-r from-transparent via-[rgba(255,213,217,0.55)] to-transparent opacity-95" aria-hidden />
+            <span className="relative z-[1]">{error}</span>
+          </p>
+        ) : null}
+      </div>
+
+      <section aria-label="Message feed" className="flex flex-col gap-7">
+        <div className="flex items-end justify-between gap-3 border-b border-white/[0.1] pb-3">
+          <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-violet-100/88">
+            Live feed
+          </h2>
+        </div>
+
+        {loading ? (
+          <div className="glass-panel rounded-[1.375rem] px-7 py-12 text-center sm:px-9">
+            <p className="text-[15px] text-neutral-300">Summoning signals…</p>
+          </div>
+        ) : messages.length === 0 ? (
+          <div className="glass-panel rounded-[1.375rem] px-8 py-14 text-center sm:px-11 sm:py-16">
+            <div className="mx-auto max-w-[20rem]">
+              <span
+                aria-hidden="true"
+                className="mb-7 inline-block bg-linear-to-br from-cyan-200/93 via-neutral-50/96 to-[#d4cbf7] bg-clip-text font-light text-xl text-transparent"
+              >
+                ◆
+              </span>
+              <p className="text-[17px] font-semibold tracking-[-0.015em] text-neutral-50">
+                No whispers yet.
+              </p>
+              <p className="mt-3.5 leading-relaxed text-[14px] text-neutral-400 sm:text-neutral-400/95">
+                Be the first ghost on the board.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-[1.125rem] pb-2">
+            {messages.map((m) => (
+              <li
+                key={m.id}
+                className="glass-panel rounded-[1.375rem] px-6 pb-6 pt-[1.35rem] sm:px-8 sm:pt-7 sm:pb-7"
+              >
+                <p className="whitespace-pre-wrap text-[15px] leading-[1.65] text-neutral-50 sm:text-[15px]">
+                  {m.content}
+                </p>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.098] pt-5">
+                  <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[11px] text-neutral-500 sm:flex-row sm:items-baseline sm:gap-x-3 sm:text-[12px]">
+                    <span className="shrink-0 text-cyan-200/90" title="Time until expiry">
+                      {formatTimeLeft(m.expiresAt)} remaining
+                    </span>
+                    <span className="hidden text-neutral-600 sm:inline" aria-hidden>
+                      ·
+                    </span>
+                    <span className="truncate tracking-tight text-neutral-500" title="Posted">
+                      {formatPostedAt(m.createdAt)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removeMessage(m.id)}
+                    className="shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

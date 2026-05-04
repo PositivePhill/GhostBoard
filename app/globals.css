@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+:root {
+  --background: #050608;
+  --foreground: #e9eef8;
+  --muted: #8b929e;
+  --accent-cyan: #22d3ee;
+  --accent-violet: #a78bfa;
+  --surface: rgba(18, 20, 28, 0.65);
+  --border: rgba(255, 255, 255, 0.11);
+  --glass-highlight: rgba(255, 255, 255, 0.09);
+  --glow-cyan: rgba(34, 211, 238, 0.12);
+  --glow-violet: rgba(139, 92, 246, 0.09);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent-cyan);
+  --color-accent-violet: var(--accent-violet);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@keyframes lux-shimmer {
+  0%,
+  100% {
+    opacity: 0.028;
+    transform: rotate(-12deg) translate3d(-6%, 0, 0) scale(1.02);
+  }
+  50% {
+    opacity: 0.055;
+    transform: rotate(-12deg) translate3d(6%, -2%, 0) scale(1.06);
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    isolation: isolate;
+    position: relative;
+    overflow: hidden;
+    border-radius: inherit;
+    background:
+      radial-gradient(
+        ellipse 105% 80% at 100% -8%,
+        rgba(226, 232, 245, 0.07) 0%,
+        transparent 48%
+      ),
+      linear-gradient(
+        146deg,
+        rgba(255, 255, 255, 0.075) 0%,
+        rgba(255, 255, 255, 0.026) 45%,
+        rgba(171, 200, 255, 0.018) 100%
+      );
+    border: 1px solid rgba(255, 255, 255, 0.144);
+    box-shadow:
+      inset 0 1px 0 rgba(245, 250, 255, 0.11),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+      0 1px 0 rgba(167, 139, 250, 0.05),
+      0 8px 26px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(14px);
+  }
+
+  .glass-panel > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @media (max-width: 639px) {
+    .glass-panel {
+      backdrop-filter: blur(10px);
+      box-shadow:
+        inset 0 1px 0 rgba(245, 250, 255, 0.09),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+        0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+  }
+
+  .glass-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto auto 50%;
+    z-index: 0;
+    width: min(88%, 560px);
+    height: 1px;
+    transform: translateX(-50%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(200, 240, 255, 0.22) 18%,
+      rgba(229, 235, 255, 0.55) 50%,
+      rgba(171, 199, 255, 0.18) 82%,
+      transparent 100%
+    );
+    pointer-events: none;
+    opacity: 0.82;
+    border-radius: 9999px;
+  }
+
+  /* diamond corner glints on cards/forms */
+  .glass-panel::after {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    width: min(260px, 55vw);
+    height: min(260px, 55vw);
+    opacity: 0.14;
+    right: -12%;
+    top: -42%;
+    background: conic-gradient(
+      from 210deg at 50% 50%,
+      rgba(34, 211, 238, 0) 0deg,
+      rgba(34, 211, 238, 0.06) 40deg,
+      rgba(229, 240, 255, 0.11) 90deg,
+      rgba(167, 139, 250, 0.09) 150deg,
+      rgba(229, 240, 255, 0) 360deg
+    );
+    filter: blur(18px);
+    pointer-events: none;
+  }
+
+  .ghost-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background-color: var(--background);
+    background-image:
+      radial-gradient(
+        ellipse 95% 55% at 50% -2%,
+        rgba(226, 240, 255, 0.06) 0%,
+        transparent 42%
+      ),
+      radial-gradient(ellipse 90% 60% at 50% -6%, var(--glow-cyan), transparent 50%),
+      radial-gradient(
+        ellipse 62% 40% at 118% -4%,
+        rgba(229, 240, 255, 0.055) 0%,
+        transparent 44%
+      ),
+      radial-gradient(ellipse 45% 40% at 100% 88%, var(--glow-violet), transparent 50%),
+      radial-gradient(
+        ellipse 38% 36% at -12% 55%,
+        rgba(171, 199, 255, 0.055) 0%,
+        transparent 48%
+      ),
+      radial-gradient(ellipse 32% 30% at 22% 100%, rgba(34, 211, 238, 0.05), transparent 46%);
+    pointer-events: none;
+  }
+
+  .ghost-shell::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.4;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+      repeating-radial-gradient(
+        circle at 17px 21px,
+        rgba(233, 238, 248, 0.025) 0 1px,
+        transparent 1px 2px
+      );
+    background-size:
+      min(72px, 12vw) min(72px, 12vw),
+      min(72px, 12vw) min(72px, 12vw),
+      auto;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 10%, transparent 72%);
+    -webkit-mask-image: radial-gradient(
+      ellipse 75% 70% at 50% 35%,
+      black 10%,
+      transparent 72%
+    );
+  }
+}
+
+html:has(body.ghost-shell)::before {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.05;
+  background: linear-gradient(
+    117deg,
+    transparent 42%,
+    rgba(239, 248, 255, 0.085) 50%,
+    rgba(226, 240, 255, 0.08) 51%,
+    transparent 62%
+  );
+  background-size: 180% 180%;
+  animation: lux-shimmer 22s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.ghost-shell)::before {
+    animation: none;
+    opacity: 0.035;
+    transform: rotate(-11deg);
+    inset: -8%;
+    background-size: auto;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  background: var(--background);
+  color: var(--foreground);
+}
