@@ -1,16 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Message = {
   id: string;
   content: string;
+  likes: number;
   createdAt: string;
   expiresAt: string;
 };
 
 const CHAR_CAP = 2000;
 const CHAR_WARN = 1800;
+
+const LS_KEY_LIKES = "ghostboard.likedMessageIds";
+const LS_KEY_FLAGS = "ghostboard.flaggedMessageIds";
+
+function readIdSet(key: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return new Set();
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return new Set();
+    return new Set(parsed.filter((x): x is string => typeof x === "string"));
+  } catch {
+    return new Set();
+  }
+}
+
+function writeIdSet(key: string, ids: Set<string>): void {
+  try {
+    localStorage.setItem(key, JSON.stringify([...ids]));
+  } catch {
+    /* ignore */
+  }
+}
 
 function formatTimeLeft(expiresAt: string): string {
   const end = new Date(expiresAt).getTime();
@@ -37,34 +62,57 @@ function formatPostedAt(iso: string): string {
 }
 
 type MessageBoardProps = {
-  /** When true, show Remove and allow unauthenticated DELETE. Server must mirror this via NEXT_PUBLIC_ALLOW_PUBLIC_DELETE. */
+  /** When true, show Remove and allow unauthenticated DELETE. Server mirrors NEXT_PUBLIC_ALLOW_PUBLIC_DELETE. */
   allowPublicDelete: boolean;
+  /** Likes UI unless explicitly set to false on server. */
+  enableLikes: boolean;
+  /** Flag UI only when true on server. */
+  enableFlags: boolean;
 };
 
-export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
+export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: MessageBoardProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedRefreshing, setFeedRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
+  const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
+  const [likeBusyIds, setLikeBusyIds] = useState<Set<string>>(() => new Set());
+  const [flagBusyIds, setFlagBusyIds] = useState<Set<string>>(() => new Set());
+  const [moderationNote, setModerationNote] = useState<string | null>(null);
+
+  const guardRef = useRef({
+    draftNonEmpty: false,
+    submitting: false,
+    feedRefreshing: false,
+    loading: false,
+    anyLikeBusy: false,
+    anyFlagBusy: false,
+  });
 
   const trimmedDraft = useMemo(() => draft.trim(), [draft]);
 
   const load = useCallback(async (opts?: { isRefresh?: boolean }) => {
-    if (opts?.isRefresh) {
+    const isRefresh = Boolean(opts?.isRefresh);
+    if (isRefresh) {
       setFeedRefreshing(true);
     } else {
       setLoading(true);
     }
-    setError(null);
+    if (!isRefresh) {
+      setError(null);
+    }
     try {
       const res = await fetch("/api/messages");
       if (!res.ok) throw new Error("Failed to load messages");
       const data = (await res.json()) as { messages: Message[] };
       setMessages(data.messages);
     } catch {
-      setError("Could not load the feed. Try again.");
+      if (!isRefresh) {
+        setError("Could not load the feed. Try again.");
+      }
     } finally {
       setLoading(false);
       setFeedRefreshing(false);
@@ -73,6 +121,31 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    setLikedIds(readIdSet(LS_KEY_LIKES));
+    setFlaggedIds(readIdSet(LS_KEY_FLAGS));
+  }, []);
+
+  guardRef.current = {
+    draftNonEmpty: draft.length > 0,
+    submitting,
+    feedRefreshing,
+    loading,
+    anyLikeBusy: likeBusyIds.size > 0,
+    anyFlagBusy: flagBusyIds.size > 0,
+  };
+
+  useEffect(() => {
+    const t = window.setInterval(() => {
+      const g = guardRef.current;
+      if (g.loading || g.submitting || g.feedRefreshing) return;
+      if (g.draftNonEmpty) return;
+      if (g.anyLikeBusy || g.anyFlagBusy) return;
+      void load({ isRefresh: true });
+    }, 30_000);
+    return () => window.clearInterval(t);
   }, [load]);
 
   const charCount = draft.length;
@@ -96,12 +169,111 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
         setError(typeof data.error === "string" ? data.error : "Post failed");
         return;
       }
+      const msg = data.message as Message;
       setDraft("");
-      setMessages((prev) => [data.message as Message, ...prev]);
+      setMessages((prev) => [
+        {
+          ...msg,
+          likes: typeof msg.likes === "number" ? msg.likes : 0,
+        },
+        ...prev,
+      ]);
     } catch {
       setError("Network error. Try again.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function toggleLike(m: Message) {
+    const id = m.id;
+    if (likeBusyIds.has(id)) return;
+
+    const wasLiked = likedIds.has(id);
+    const nextLiked = !wasLiked;
+    const prevLikeCount = m.likes;
+
+    setLikeBusyIds((prev) => new Set(prev).add(id));
+
+    setLikedIds((prev) => {
+      const n = new Set(prev);
+      if (nextLiked) n.add(id);
+      else n.delete(id);
+      writeIdSet(LS_KEY_LIKES, n);
+      return n;
+    });
+    setMessages((prev) =>
+      prev.map((msg) =>
+        msg.id === id
+          ? { ...msg, likes: Math.max(0, nextLiked ? msg.likes + 1 : msg.likes - 1) }
+          : msg,
+      ),
+    );
+
+    try {
+      const res = await fetch(`/api/messages/${id}/like`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ liked: nextLiked }),
+      });
+      const data = (await res.json()) as { likes?: number; error?: string };
+      if (!res.ok || typeof data.likes !== "number") throw new Error("fail");
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === id ? { ...msg, likes: data.likes ?? msg.likes } : msg)),
+      );
+    } catch {
+      setLikedIds((prev) => {
+        const n = new Set(prev);
+        if (wasLiked) n.add(id);
+        else n.delete(id);
+        writeIdSet(LS_KEY_LIKES, n);
+        return n;
+      });
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === id ? { ...msg, likes: prevLikeCount } : msg)),
+      );
+      setError("Could not update like.");
+    } finally {
+      setLikeBusyIds((prev) => {
+        const n = new Set(prev);
+        n.delete(id);
+        return n;
+      });
+    }
+  }
+
+  async function submitFlag(id: string) {
+    if (flagBusyIds.has(id) || flaggedIds.has(id)) return;
+
+    setFlagBusyIds((prev) => new Set(prev).add(id));
+    try {
+      const res = await fetch(`/api/messages/${id}/flag`, { method: "POST" });
+      const data = (await res.json()) as { flags?: number; hidden?: boolean; error?: string };
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : "Could not submit flag.");
+        return;
+      }
+
+      setFlaggedIds((prev) => {
+        const n = new Set(prev);
+        n.add(id);
+        writeIdSet(LS_KEY_FLAGS, n);
+        return n;
+      });
+
+      if (data.hidden) {
+        setMessages((prev) => prev.filter((msg) => msg.id !== id));
+        setModerationNote("Thanks. This whisper was flagged.");
+        window.setTimeout(() => setModerationNote(null), 6000);
+      }
+    } catch {
+      setError("Could not submit flag.");
+    } finally {
+      setFlagBusyIds((prev) => {
+        const n = new Set(prev);
+        n.delete(id);
+        return n;
+      });
     }
   }
 
@@ -146,15 +318,20 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
           <label htmlFor="content" className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm">
             New whisper
           </label>
-          <button
-            type="button"
-            onClick={() => void load({ isRefresh: true })}
-            disabled={loading || submitting || feedRefreshing}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.165] bg-white/[0.05] px-3.5 py-2 font-mono text-[11px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] disabled:cursor-not-allowed disabled:opacity-[0.42]"
-          >
-            <span aria-hidden>{feedRefreshing ? "◌" : "↻"}</span>
-            {feedRefreshing ? "Refreshing…" : "Refresh feed"}
-          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button
+              type="button"
+              onClick={() => void load({ isRefresh: true })}
+              disabled={loading || submitting || feedRefreshing}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.165] bg-white/[0.05] px-3.5 py-2 font-mono text-[11px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] disabled:cursor-not-allowed disabled:opacity-[0.42]"
+            >
+              <span aria-hidden>{feedRefreshing ? "◌" : "↻"}</span>
+              {feedRefreshing ? "Refreshing…" : "Refresh feed"}
+            </button>
+            <span className="hidden text-right font-mono text-[10px] text-neutral-600 sm:inline">
+              Auto-refreshes every 30s
+            </span>
+          </div>
         </div>
         <textarea
           id="content"
@@ -184,6 +361,9 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
           >
             {charCount} / {CHAR_CAP}
           </span>
+          <span className="basis-full pt-2 text-center font-mono text-[10px] text-neutral-600 sm:hidden">
+            Auto-refreshes every 30s
+          </span>
         </div>
       </form>
 
@@ -197,10 +377,15 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
       </div>
 
       <section aria-label="Message feed" className="flex flex-col gap-7">
-        <div className="flex items-end justify-between gap-3 border-b border-white/[0.1] pb-3">
-          <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-violet-100/88">
-            Live feed
-          </h2>
+        <div className="flex flex-col gap-3 border-b border-white/[0.1] pb-3">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-violet-100/88">
+              Live feed
+            </h2>
+          </div>
+          {moderationNote ? (
+            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">{moderationNote}</p>
+          ) : null}
         </div>
 
         {loading ? (
@@ -226,38 +411,74 @@ export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
           </div>
         ) : (
           <ul className="flex flex-col gap-[1.125rem] pb-2">
-            {messages.map((m) => (
-              <li
-                key={m.id}
-                className="glass-panel rounded-[1.375rem] px-6 pb-6 pt-[1.35rem] sm:px-8 sm:pt-7 sm:pb-7"
-              >
-                <p className="whitespace-pre-wrap text-[15px] leading-[1.65] text-neutral-50 sm:text-[15px]">
-                  {m.content}
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.098] pt-5">
-                  <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[11px] text-neutral-500 sm:flex-row sm:items-baseline sm:gap-x-3 sm:text-[12px]">
-                    <span className="shrink-0 text-cyan-200/90" title="Time until expiry">
-                      {formatTimeLeft(m.expiresAt)} remaining
-                    </span>
-                    <span className="hidden text-neutral-600 sm:inline" aria-hidden>
-                      ·
-                    </span>
-                    <span className="truncate tracking-tight text-neutral-500" title="Posted">
-                      {formatPostedAt(m.createdAt)}
-                    </span>
+            {messages.map((m) => {
+              const isLiked = likedIds.has(m.id);
+              return (
+                <li
+                  key={m.id}
+                  className="glass-panel rounded-[1.375rem] px-6 pb-6 pt-[1.35rem] sm:px-8 sm:pt-7 sm:pb-7"
+                >
+                  <p className="whitespace-pre-wrap text-[15px] leading-[1.65] text-neutral-50 sm:text-[15px]">
+                    {m.content}
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.098] pt-5">
+                    <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[11px] text-neutral-500 sm:flex-row sm:items-baseline sm:gap-x-3 sm:text-[12px]">
+                      <span className="shrink-0 text-cyan-200/90" title="Time until expiry">
+                        {formatTimeLeft(m.expiresAt)} remaining
+                      </span>
+                      <span className="hidden text-neutral-600 sm:inline" aria-hidden>
+                        ·
+                      </span>
+                      <span className="truncate tracking-tight text-neutral-500" title="Posted">
+                        {formatPostedAt(m.createdAt)}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {enableLikes ? (
+                        <button
+                          type="button"
+                          disabled={likeBusyIds.has(m.id)}
+                          onClick={() => void toggleLike(m)}
+                          aria-label={isLiked ? "Unlike this whisper" : "Like this whisper"}
+                          className={`inline-flex items-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 font-mono text-[11px] tabular-nums outline-none transition-colors focus-visible:border-cyan-400/35 focus-visible:ring-2 focus-visible:ring-cyan-300/48 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910] disabled:cursor-not-allowed disabled:opacity-40 ${
+                            isLiked
+                              ? "text-cyan-100/92 hover:border-cyan-400/22"
+                              : "text-cyan-400/75 hover:border-white/12 hover:text-cyan-200/88"
+                          }`}
+                        >
+                          <span aria-hidden>{isLiked ? "♥" : "♡"}</span>
+                          <span>{m.likes}</span>
+                        </button>
+                      ) : null}
+                      {enableFlags ? (
+                        <button
+                          type="button"
+                          disabled={flaggedIds.has(m.id) || flagBusyIds.has(m.id)}
+                          onClick={() => void submitFlag(m.id)}
+                          aria-label="Flag this whisper"
+                          className={`rounded-md px-2 py-1.5 font-mono text-[12px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-violet-400/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910] disabled:cursor-default ${
+                            flaggedIds.has(m.id)
+                              ? "text-neutral-600"
+                              : "text-violet-200/75 hover:text-violet-100/90"
+                          }`}
+                        >
+                          <span aria-hidden>⚑</span>
+                        </button>
+                      ) : null}
+                      {allowPublicDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => void removeMessage(m.id)}
+                          className="shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                        >
+                          Remove
+                        </button>
+                      ) : null}
+                    </div>
                   </div>
-                  {allowPublicDelete ? (
-                    <button
-                      type="button"
-                      onClick={() => void removeMessage(m.id)}
-                      className="shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-                    >
-                      Remove
-                    </button>
-                  ) : null}
-                </div>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

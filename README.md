@@ -43,6 +43,21 @@ Until the schema exists on the target database, API calls that touch Prisma will
 - **Admin-only deletion:** set a strong `ADMIN_DELETE_TOKEN` (server-only; never commit a real value) and call `DELETE /api/messages/:id` with header `x-admin-token: <your token>`. If `ADMIN_DELETE_TOKEN` is unset, the API returns `403` with `{ "error": "Deletion is disabled." }`; a missing or wrong token returns `{ "error": "Not authorized." }`.
 - Messages still **expire automatically** after 24 hours.
 
+## Reactions / flags / feed
+
+### Reactions
+
+- **Likes** are anonymous counts on the server. The like control is shown by default; set **`NEXT_PUBLIC_ENABLE_LIKES=false`** to hide it entirely.
+
+### Flags
+
+- **Flag controls are hidden by default.** Set **`NEXT_PUBLIC_ENABLE_FLAGS=true`** to show a flag action on each message.
+- **`FLAG_HIDE_THRESHOLD`** (server-only; default **`3`** if unset or invalid) controls moderation: messages with **`flags` ≥ threshold** are **hidden** from **`GET /api/messages`** (filtering stays on regardless of flag UI visibility).
+
+### Auto-refresh
+
+- The feed **auto-refreshes every 30 seconds** when idle (pauses while the compose field has text, a post submit is running, refresh is in-flight, or a like/flag request is running).
+
 ## Development
 
 ```bash

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cleanupExpiredMessages, defaultExpiresAt } from "@/lib/messages";
+import { getFlagHideThreshold } from "@/lib/flagThreshold";
 
 const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
@@ -25,12 +26,17 @@ export async function GET() {
   }
 
   try {
+    const threshold = getFlagHideThreshold();
     const messages = await prisma.message.findMany({
-      where: { expiresAt: { gt: now } },
+      where: {
+        expiresAt: { gt: now },
+        flags: { lt: threshold },
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
         content: true,
+        likes: true,
         createdAt: true,
         expiresAt: true,
       },
@@ -88,6 +94,7 @@ export async function POST(request: Request) {
       select: {
         id: true,
         content: true,
+        likes: true,
         createdAt: true,
         expiresAt: true,
       },

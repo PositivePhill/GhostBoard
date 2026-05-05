@@ -3,6 +3,8 @@ import { MessageBoard } from "@/components/MessageBoard";
 
 export default function Home() {
   const allowPublicDelete = process.env.NEXT_PUBLIC_ALLOW_PUBLIC_DELETE === "true";
+  const enableLikes = process.env.NEXT_PUBLIC_ENABLE_LIKES !== "false";
+  const enableFlags = process.env.NEXT_PUBLIC_ENABLE_FLAGS === "true";
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-12 sm:px-6 sm:py-14">
@@ -23,7 +25,11 @@ export default function Home() {
         </p>
       </header>
 
-      <MessageBoard allowPublicDelete={allowPublicDelete} />
+      <MessageBoard
+        allowPublicDelete={allowPublicDelete}
+        enableLikes={enableLikes}
+        enableFlags={enableFlags}
+      />
 
       <footer className="mt-16 flex flex-col items-center gap-4 pb-8 text-center">
         <FooterShareButton />
