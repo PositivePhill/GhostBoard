@@ -24,19 +24,23 @@ function siteOrigin(): URL {
   }
 }
 
+const origin = siteOrigin().toString().replace(/\/$/, "");
+const ghostboardOgImage = `${origin}/og/ghostboard-card.png`;
+
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
   title: "GhostBoard",
   description:
     "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
   openGraph: {
+    url: origin,
     title: "GhostBoard",
     description:
       "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
     type: "website",
     images: [
       {
-        url: "/og/ghostboard-card.png",
+        url: ghostboardOgImage,
         width: 1200,
         height: 630,
         alt: "GhostBoard — anonymous thoughts that vanish after 24 hours",
@@ -48,7 +52,7 @@ export const metadata: Metadata = {
     title: "GhostBoard",
     description:
       "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
-    images: ["/og/ghostboard-card.png"],
+    images: [ghostboardOgImage],
   },
 };
 
