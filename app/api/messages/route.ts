@@ -5,25 +5,45 @@ import { cleanupExpiredMessages, defaultExpiresAt } from "@/lib/messages";
 const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
 
+function databaseNotConfiguredResponse() {
+  return NextResponse.json(
+    { error: "Database is not configured." },
+    { status: 500 },
+  );
+}
+
 export async function GET() {
+  if (!process.env.DATABASE_URL) {
+    return databaseNotConfiguredResponse();
+  }
+
   const now = new Date();
   try {
     await cleanupExpiredMessages();
   } catch (e) {
     console.warn("[GhostBoard] cleanupExpiredMessages failed:", e);
   }
-  const messages = await prisma.message.findMany({
-    where: { expiresAt: { gt: now } },
-    orderBy: { createdAt: "desc" },
-    select: {
-      id: true,
-      content: true,
-      createdAt: true,
-      expiresAt: true,
-    },
-  });
 
-  return NextResponse.json({ messages });
+  try {
+    const messages = await prisma.message.findMany({
+      where: { expiresAt: { gt: now } },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        content: true,
+        createdAt: true,
+        expiresAt: true,
+      },
+    });
+
+    return NextResponse.json({ messages });
+  } catch (e) {
+    console.error("[GhostBoard] GET /api/messages failed:", e);
+    return NextResponse.json(
+      { error: "Failed to load messages." },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(request: Request) {
@@ -54,19 +74,31 @@ export async function POST(request: Request) {
     );
   }
 
-  const createdAt = new Date();
-  const message = await prisma.message.create({
-    data: {
-      content,
-      expiresAt: defaultExpiresAt(createdAt),
-    },
-    select: {
-      id: true,
-      content: true,
-      createdAt: true,
-      expiresAt: true,
-    },
-  });
+  if (!process.env.DATABASE_URL) {
+    return databaseNotConfiguredResponse();
+  }
 
-  return NextResponse.json({ message }, { status: 201 });
+  const createdAt = new Date();
+  try {
+    const message = await prisma.message.create({
+      data: {
+        content,
+        expiresAt: defaultExpiresAt(createdAt),
+      },
+      select: {
+        id: true,
+        content: true,
+        createdAt: true,
+        expiresAt: true,
+      },
+    });
+
+    return NextResponse.json({ message }, { status: 201 });
+  } catch (e) {
+    console.error("[GhostBoard] POST /api/messages failed:", e);
+    return NextResponse.json(
+      { error: "Failed to create message." },
+      { status: 500 },
+    );
+  }
 }

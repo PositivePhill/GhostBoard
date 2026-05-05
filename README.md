@@ -18,6 +18,26 @@ SQLite is convenient for **local development**, but for **persistent production*
 
 Optional: set **`NEXT_PUBLIC_SITE_URL`** (e.g. `https://your-app.vercel.app`) so Open Graph URLs resolve correctly in production crawlers.
 
+### Environment variables
+
+**Local development**
+
+```bash
+DATABASE_URL="file:./prisma/dev.db"
+```
+
+**Vercel quick fix**
+
+Set **`DATABASE_URL`** in the Vercel project **Environment Variables** (all relevant environments: Production, Preview, Development as needed).
+
+Temporary value (matches local SQLite file path; use only for a quick smoke test):
+
+```bash
+DATABASE_URL=file:./prisma/dev.db
+```
+
+**Important:** SQLite file storage is **not** recommended for durable production writes on Vercel serverless. For real use, migrate to a hosted database such as [Neon](https://neon.tech/) Postgres, [Supabase](https://supabase.com/) Postgres, [Vercel Postgres](https://vercel.com/storage/postgres), or [Turso](https://turso.tech/).
+
 ## Development
 
 ```bash
