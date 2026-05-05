@@ -36,7 +36,12 @@ function formatPostedAt(iso: string): string {
   return `${yyyy}-${mm}-${dd} · ${hh}:${mi}:${ss}`;
 }
 
-export function MessageBoard() {
+type MessageBoardProps = {
+  /** When true, show Remove and allow unauthenticated DELETE. Server must mirror this via NEXT_PUBLIC_ALLOW_PUBLIC_DELETE. */
+  allowPublicDelete: boolean;
+};
+
+export function MessageBoard({ allowPublicDelete }: MessageBoardProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [feedRefreshing, setFeedRefreshing] = useState(false);
@@ -241,13 +246,15 @@ export function MessageBoard() {
                       {formatPostedAt(m.createdAt)}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void removeMessage(m.id)}
-                    className="shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
-                  >
-                    Remove
-                  </button>
+                  {allowPublicDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => void removeMessage(m.id)}
+                      className="shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                    >
+                      Remove
+                    </button>
+                  ) : null}
                 </div>
               </li>
             ))}

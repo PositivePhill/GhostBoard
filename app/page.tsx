@@ -2,6 +2,8 @@ import { FooterShareButton } from "@/components/FooterShareButton";
 import { MessageBoard } from "@/components/MessageBoard";
 
 export default function Home() {
+  const allowPublicDelete = process.env.NEXT_PUBLIC_ALLOW_PUBLIC_DELETE === "true";
+
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-12 sm:px-6 sm:py-14">
       <header className="mb-12 flex flex-col items-center text-center">
@@ -21,10 +23,22 @@ export default function Home() {
         </p>
       </header>
 
-      <MessageBoard />
+      <MessageBoard allowPublicDelete={allowPublicDelete} />
 
       <footer className="mt-16 flex flex-col items-center gap-4 pb-8 text-center">
         <FooterShareButton />
+        {/* Intentional <img> for a tiny static mark (not next/image). */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- brand asset; no optimization dep */}
+        <img
+          src="/possum-logo.webp"
+          alt=""
+          width={140}
+          height={52}
+          loading="lazy"
+          decoding="async"
+          aria-hidden="true"
+          className="mx-auto object-contain"
+        />
         <p className="font-mono text-[10px] text-neutral-500 sm:text-[11px]">
           Built by Possum Mattern Studios · ephemeral by design
         </p>

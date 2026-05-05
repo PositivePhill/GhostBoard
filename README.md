@@ -37,6 +37,12 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 
 Until the schema exists on the target database, API calls that touch Prisma will fail.
 
+## Moderation / deletion
+
+- **Public delete is off by default.** The Remove control is hidden unless you set `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE=true` (anyone who can load the site can then delete posts from the UI).
+- **Admin-only deletion:** set a strong `ADMIN_DELETE_TOKEN` (server-only; never commit a real value) and call `DELETE /api/messages/:id` with header `x-admin-token: <your token>`. If `ADMIN_DELETE_TOKEN` is unset, the API returns `403` with `{ "error": "Deletion is disabled." }`; a missing or wrong token returns `{ "error": "Not authorized." }`.
+- Messages still **expire automatically** after 24 hours.
+
 ## Development
 
 ```bash

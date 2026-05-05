@@ -29,6 +29,11 @@ const ghostboardOgImage = `${origin}/og/ghostboard-card.png`;
 
 export const metadata: Metadata = {
   metadataBase: siteOrigin(),
+  icons: {
+    icon: "/favicon.webp",
+    shortcut: "/favicon.webp",
+    apple: "/favicon.webp",
+  },
   title: "GhostBoard",
   description:
     "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
