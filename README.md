@@ -1,6 +1,6 @@
 # GhostBoard
 
-Anonymous message board (Next.js App Router + Prisma + SQLite). Messages expire 24 hours after posting.
+Anonymous message board (Next.js App Router + Prisma + PostgreSQL). Messages expire 24 hours after posting.
 
 ## Messages & cleanup
 
@@ -14,34 +14,35 @@ This app relies on **Next.js API Routes** and a **server-side database** via Pri
 
 **[Vercel](https://vercel.com/)** (or similar full-stack hosts) is a good fit for a quick demo deployment with API support.
 
-SQLite is convenient for **local development**, but for **persistent production** data you should point Prisma at a **hosted Postgres** (or comparable) database rather than ephemeral serverless filesystem storage.
+**Postgres is required.** Early local development may have used SQLite (`file:…`) for convenience; that **does not work** for durable writes on Vercel serverless (you will see errors such as *Unable to open the database file*). Use a **hosted PostgreSQL** database for every deployed environment.
 
 Optional: set **`NEXT_PUBLIC_SITE_URL`** (e.g. `https://your-app.vercel.app`) so Open Graph URLs resolve correctly in production crawlers.
 
 ### Environment variables
 
-**Local development**
+Set **`DATABASE_URL`** in Vercel (**Production**, **Preview**, and **Development** as needed) to your provider’s connection string (usually with `?sslmode=require` or equivalent).
+
+Example shape (replace with real credentials from [Neon](https://neon.tech/), [Supabase](https://supabase.com/), [Vercel Postgres](https://vercel.com/docs/storage/vercel-postgres), etc.):
 
 ```bash
-DATABASE_URL="file:./prisma/dev.db"
+DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 ```
 
-**Vercel quick fix**
+### Database setup before production use
 
-Set **`DATABASE_URL`** in the Vercel project **Environment Variables** (all relevant environments: Production, Preview, Development as needed).
+1. Point **`DATABASE_URL`** at a Postgres instance (local Docker, Neon, Supabase, etc.).
+2. Apply the schema:
+   - **Migrations (recommended):** `npx prisma migrate dev` locally, then in CI/Vercel build use `npx prisma migrate deploy` (run after `prisma generate` and before or as part of your deploy pipeline).
+   - **Without migration history:** `npx prisma db push` against that database once.
 
-Temporary value (matches local SQLite file path; use only for a quick smoke test):
-
-```bash
-DATABASE_URL=file:./prisma/dev.db
-```
-
-**Important:** SQLite file storage is **not** recommended for durable production writes on Vercel serverless. For real use, migrate to a hosted database such as [Neon](https://neon.tech/) Postgres, [Supabase](https://supabase.com/) Postgres, [Vercel Postgres](https://vercel.com/storage/postgres), or [Turso](https://turso.tech/).
+Until the schema exists on the target database, API calls that touch Prisma will fail.
 
 ## Development
 
 ```bash
 npm install
-npx prisma db push
+# Set DATABASE_URL to Postgres (see .env.example), then:
+npx prisma migrate dev
+# or: npx prisma db push
 npm run dev
 ```
