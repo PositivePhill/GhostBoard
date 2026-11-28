@@ -71,6 +71,8 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   const [flagBusyIds, setFlagBusyIds] = useState<Set<string>>(() => new Set());
   const [moderationNote, setModerationNote] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  // Calm notices (held for review, crisis support), separate from errors.
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -152,6 +154,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
     if (!content || submitting || invalidLength || charCount > CHAR_CAP) return;
     setSubmitting(true);
     setError(null);
+    setNotice(null);
     try {
       const res = await fetch("/api/messages", {
         method: "POST",
@@ -159,6 +162,15 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         body: JSON.stringify({ content }),
       });
       const data = await res.json();
+      if (data.crisis) {
+        setNotice(data.error);
+        return;
+      }
+      if (data.pending) {
+        setDraft("");
+        setNotice("Thanks. Your whisper is waiting for a quick review before it appears.");
+        return;
+      }
       if (!res.ok) {
         setError(typeof data.error === "string" ? data.error : "Post failed");
         return;
@@ -363,6 +375,14 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
           </span>
         </div>
       </form>
+
+      <div aria-live="polite" role="status">
+        {notice ? (
+          <p className="rounded-[1rem] border border-cyan-300/30 bg-cyan-950/30 px-5 py-[0.9375rem] text-sm leading-relaxed text-cyan-50">
+            {notice}
+          </p>
+        ) : null}
+      </div>
 
       <div aria-live="assertive" role="alert">
         {error ? (

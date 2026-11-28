@@ -21,6 +21,7 @@
 - **Anonymous posting.** No sign-up, no profiles, no names. Posts are 1 to 2000 characters.
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
 - **Opportunistic cleanup.** Expired rows are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
+- **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.
 - **Optional flagging.** The flag button is hidden by default. Posts at or above the flag threshold are hidden from the feed. One flag per post is remembered in the browser only.
@@ -79,6 +80,7 @@ Open http://localhost:3000.
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Server | required | Postgres connection string, usually with `?sslmode=require` |
 | `NEXT_PUBLIC_SITE_URL` | Public | `https://$VERCEL_URL` on Vercel, else `http://localhost:3000` | Public site URL for Open Graph share previews. Set it in production: the Vercel fallback is a per-deployment URL that may be access protected. |
+| `OPENAI_API_KEY` | Server | unset | Text moderation. Without it, every post is held for review. Post text is sent to OpenAI |
 | `ADMIN_DELETE_TOKEN` | Server | unset | Enables the admin page and admin delete. Never commit a real value |
 | `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE` | Public | `false` | Set `true` to show a Remove button and let anyone delete any post, with no token. Leave off in production |
 | `NEXT_PUBLIC_ENABLE_LIKES` | Public | `true` | Set `false` to hide the like button |
@@ -97,8 +99,9 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/messages` | Unexpired posts under the flag threshold, newest first. Also runs cleanup |
+| `GET /api/messages` | Unexpired, published posts under the flag threshold, newest first. Also runs cleanup |
 | `POST /api/messages` | Create a post: `{ "content": "..." }` |
+| `POST /api/admin/messages/:id/approve` | Admin only: publish a held post |
 | `POST /api/messages/:id/like` | Add or remove a like: `{ "liked": true }` or `{ "liked": false }` |
 | `POST /api/messages/:id/flag` | Add one flag |
 | `DELETE /api/messages/:id` | Delete a post (see Moderation) |
@@ -119,6 +122,7 @@ Counts are held in memory, so each server instance counts separately and counts 
 
 ## Moderation
 
+- **Held posts** show only in `/admin`, with **Approve** and **Delete** and a count of how many are waiting. They expire 24 hours after posting, like any other.
 - **House rules and reports:** `/rules` lists what is not allowed and gives the report email. The address is set in `app/rules/page.tsx`; change it if you run your own copy.
 - **Admin page:** open `/admin` and paste the value of `ADMIN_DELETE_TOKEN`. You can delete any current post, or **Keep** a flagged one, which clears its flags. The token is held in memory only, so a reload asks for it again.
 - Admin requests send the `x-admin-token` header and are limited to 30 per minute per IP.

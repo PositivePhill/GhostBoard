@@ -24,6 +24,9 @@ export default function Home() {
         <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-neutral-500 sm:text-sm">
           No accounts. No names. Keep it human.
         </p>
+        <p className="mt-2 font-mono text-[11px] text-neutral-500">
+          18+ only · Moderation is best effort
+        </p>
       </header>
 
       <MessageBoard
