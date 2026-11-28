@@ -125,6 +125,10 @@ Per client IP. Over the limit returns `429` with a `Retry-After` header.
 
 Counts are held in memory, so each server instance counts separately and counts reset on restart or redeploy. They slow casual abuse but are not a hard guarantee. The client IP comes from `x-real-ip` or `x-forwarded-for`, which Vercel sets; on another host, make sure your proxy overwrites them.
 
+## Security headers
+
+`next.config.ts` sends a Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` on every route. The policy allows inline scripts and styles, which Next.js needs on static pages, so it limits where content can load from but is not a full defence against injected scripts. Adding a third-party script, font, or image host means updating the policy. On Vercel previews it also blocks the Vercel toolbar.
+
 ## Moderation
 
 - **Held posts** show only in `/admin`, with **Approve** and **Delete** and a count of how many are waiting. They expire 24 hours after posting, like any other.
