@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FooterShareButton } from "@/components/FooterShareButton";
 import { MessageBoard } from "@/components/MessageBoard";
 
@@ -33,6 +34,12 @@ export default function Home() {
 
       <footer className="mt-16 flex flex-col items-center gap-4 pb-8 text-center">
         <FooterShareButton />
+        <Link
+          href="/rules"
+          className="font-mono text-[11px] text-neutral-400 underline underline-offset-2 hover:text-cyan-200"
+        >
+          House rules and reporting
+        </Link>
         {/* Intentional <img> for a tiny static mark (not next/image). */}
         {/* eslint-disable-next-line @next/next/no-img-element -- brand asset; no optimization dep */}
         <img

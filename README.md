@@ -7,7 +7,7 @@
 <p align="center"><strong>Anonymous thoughts that vanish after 24 hours.</strong><br/>No accounts. No names. Keep it human.</p>
 
 <p align="center">
-  <a href="https://ghost-board.vercel.app/">Live demo</a>
+  <a href="https://ghost.possummatternstudios.com">Live demo</a>
 </p>
 
 <p align="center">
@@ -119,6 +119,7 @@ Counts are held in memory, so each server instance counts separately and counts 
 
 ## Moderation
 
+- **House rules and reports:** `/rules` lists what is not allowed and gives the report email. The address is set in `app/rules/page.tsx`; change it if you run your own copy.
 - **Admin page:** open `/admin` and paste the value of `ADMIN_DELETE_TOKEN`. You can delete any current post, or **Keep** a flagged one, which clears its flags. The token is held in memory only, so a reload asks for it again.
 - Admin requests send the `x-admin-token` header and are limited to 30 per minute per IP.
 - **Admin delete:** `DELETE /api/messages/:id` with header `x-admin-token: <token>`. Success returns `204`.
@@ -145,7 +146,6 @@ Until the schema exists on the target database, any API call that touches Prisma
 - Server-enforced one like and one flag per visitor
 - Scheduled cleanup job so deletes do not depend on feed traffic
 - Pagination for the feed
-- House rules and a report contact in the footer
 
 ## License and credits
 
