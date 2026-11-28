@@ -218,8 +218,26 @@ body.ghost-shell::after {
   font-variant-numeric: tabular-nums;
 }
 
-.gb-post {
+.gb-post-wrap {
+  position: relative;
   align-self: center;
+  width: 100%;
+}
+
+/* Shown only when motion is welcome (see the end of this file). */
+.gb-flyer {
+  display: none;
+  position: absolute;
+  bottom: 40%;
+  left: calc(50% - 2.25rem);
+  z-index: 2;
+  width: 4.5rem;
+  height: 4.5rem;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(103, 232, 249, 0.9));
+}
+
+.gb-post {
   width: 100%;
   min-height: 3.3rem;
   border: 1px solid rgba(165, 250, 255, 0.65);
@@ -365,6 +383,7 @@ body.ghost-shell::after {
 }
 
 .gb-heart {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -447,7 +466,7 @@ body.ghost-shell::after {
 }
 
 @media (min-width: 640px) {
-  .gb-post {
+  .gb-post-wrap {
     width: 10.75rem;
   }
 
@@ -481,6 +500,110 @@ body.ghost-shell::after {
 
   .whisper-in {
     animation: whisper-in 0.6s ease-out;
+  }
+
+  /* The title ghost floats and now and then blinks. */
+  .gb-title svg {
+    animation: gb-float 4.5s ease-in-out infinite;
+  }
+
+  .gb-title .gb-eyes {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gb-blink 5s infinite;
+  }
+
+  /* A little ghost flies up from the Post button after sending. */
+  .gb-flyer {
+    display: block;
+    animation: gb-fly 1.5s ease-out forwards;
+  }
+
+  .gb-flyer svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Liking a post pops the heart and throws a ring of sparks. */
+  .gb-heart-burst svg {
+    animation: gb-pop 0.45s ease-out;
+  }
+
+  .gb-heart-burst::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 1.5rem;
+    width: 0.3rem;
+    height: 0.3rem;
+    margin: -0.15rem;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: gb-sparks 0.65s ease-out forwards;
+  }
+}
+
+@keyframes gb-float {
+  50% {
+    transform: translateY(-0.12em) rotate(3deg);
+  }
+}
+
+@keyframes gb-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes gb-fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(1.2rem, -6rem) scale(1.1) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-0.8rem, -12rem) scale(1) rotate(-10deg);
+  }
+}
+
+@keyframes gb-pop {
+  40% {
+    transform: scale(1.5);
+  }
+}
+
+@keyframes gb-sparks {
+  from {
+    opacity: 1;
+    box-shadow:
+      0 0 0 #67e8f9,
+      0 0 0 #f9a8d4,
+      0 0 0 #67e8f9,
+      0 0 0 #f9a8d4,
+      0 0 0 #67e8f9,
+      0 0 0 #f9a8d4;
+  }
+  to {
+    opacity: 0;
+    box-shadow:
+      0 -1.7rem #67e8f9,
+      1.5rem -0.85rem #f9a8d4,
+      1.5rem 0.85rem #67e8f9,
+      0 1.7rem #f9a8d4,
+      -1.5rem 0.85rem #67e8f9,
+      -1.5rem -0.85rem #f9a8d4;
   }
 }
 

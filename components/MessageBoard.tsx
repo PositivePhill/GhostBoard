@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fadeOpacity, formatAge, formatTimeLeft, remainingFraction } from "@/lib/countdown";
-import { GhostOutline } from "@/components/GhostIcon";
+import { GhostMascot, GhostOutline } from "@/components/GhostIcon";
 import { findBlockedContent } from "@/lib/prefilter";
 import { findMood, MOODS, type Mood } from "@/lib/moods";
 import { appendUnique, fetchPage, fetchPages } from "@/lib/feedClient";
@@ -81,6 +81,8 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   const [notice, setNotice] = useState<string | null>(null);
   // Id of the post just published, for the confirmation and fade-in.
   const [sentId, setSentId] = useState<string | null>(null);
+  // The post the reader just liked, so only that heart bursts (never on page load).
+  const [burstId, setBurstId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!sentId) return;
@@ -411,9 +413,16 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             </button>
           ))}
         </div>
-        <button type="submit" disabled={disablePost} className="gb-post">
-          {submitting ? "Posting…" : "Post"}
-        </button>
+        <div className="gb-post-wrap">
+          {sentId ? (
+            <span key={sentId} className="gb-flyer" aria-hidden="true">
+              <GhostMascot />
+            </span>
+          ) : null}
+          <button type="submit" disabled={disablePost} className="gb-post">
+            {submitting ? "Posting…" : "Post"}
+          </button>
+        </div>
         <p className="gb-auto">Auto-refreshes every 30s</p>
       </form>
 
@@ -507,10 +516,15 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
                         <button
                           type="button"
                           disabled={likeBusyIds.has(m.id)}
-                          onClick={() => void toggleLike(m)}
+                          onClick={() => {
+                            setBurstId(isLiked ? null : m.id);
+                            void toggleLike(m);
+                          }}
                           aria-label={isLiked ? "Unlike this whisper" : "Like this whisper"}
                           aria-pressed={isLiked}
-                          className="gb-heart"
+                          className={
+                            isLiked && burstId === m.id ? "gb-heart gb-heart-burst" : "gb-heart"
+                          }
                         >
                           <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 20s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 6.9a4.4 4.4 0 0 1 8 2.5C20 15.2 12 20 12 20z" />
