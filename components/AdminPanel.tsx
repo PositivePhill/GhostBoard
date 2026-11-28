@@ -7,11 +7,17 @@ type AdminMessage = {
   content: string;
   likes: number;
   flags: number;
+  pending: boolean;
   createdAt: string;
   expiresAt: string;
 };
 
-type Feed = { messages: AdminMessage[]; threshold: number; limit: number };
+type Feed = {
+  messages: AdminMessage[];
+  pendingCount: number;
+  threshold: number;
+  limit: number;
+};
 
 const button =
   "rounded-lg border border-white/15 bg-white/[0.05] px-3.5 py-2 font-mono text-[12px] text-cyan-100 hover:bg-white/[0.09] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/60 disabled:cursor-not-allowed disabled:opacity-40";
@@ -58,6 +64,12 @@ export function AdminPanel() {
   function keep(id: string) {
     void run(async () => {
       if (await call(`/api/admin/messages/${id}/keep`, "POST")) await load();
+    });
+  }
+
+  function approve(id: string) {
+    void run(async () => {
+      if (await call(`/api/admin/messages/${id}/approve`, "POST")) await load();
     });
   }
 
@@ -112,9 +124,21 @@ export function AdminPanel() {
             </button>
             <span className="font-mono text-[11px] text-neutral-500">
               {feed.messages.length} posts
-              {feed.messages.length >= feed.limit ? " (list is capped, flagged posts first)" : ""}
+              {feed.messages.length >= feed.limit
+                ? " (list is capped, held and flagged posts first)"
+                : ""}
             </span>
           </div>
+
+          {feed.pendingCount > 0 ? (
+            <p
+              role="status"
+              className="rounded-xl border border-amber-300/40 bg-amber-950/40 px-4 py-3 text-sm text-amber-100"
+            >
+              {feed.pendingCount} {feed.pendingCount === 1 ? "post" : "posts"} waiting for review.
+              Held posts expire like any other.
+            </p>
+          ) : null}
 
           {feed.messages.length === 0 ? (
             <p className="text-sm text-neutral-400">No current posts.</p>
@@ -126,6 +150,7 @@ export function AdminPanel() {
                     {m.content}
                   </p>
                   <p className="font-mono text-[11px] text-neutral-400">
+                    {m.pending ? <span className="text-amber-200">held for review · </span> : null}
                     <span className={m.flags > 0 ? "text-amber-200" : undefined}>
                       {m.flags} flags{m.flags >= feed.threshold ? " · hidden from feed" : ""}
                     </span>
@@ -134,6 +159,16 @@ export function AdminPanel() {
                     {new Date(m.expiresAt).toLocaleString()}
                   </p>
                   <div className="flex gap-2">
+                    {m.pending ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => approve(m.id)}
+                        className={button}
+                      >
+                        Approve
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       disabled={busy}

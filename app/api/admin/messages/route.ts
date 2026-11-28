@@ -5,7 +5,7 @@ import { getFlagHideThreshold } from "@/lib/flagThreshold";
 
 const PAGE_SIZE = 200;
 
-/** Unexpired posts, including hidden ones, most flagged first. */
+/** Unexpired posts, including hidden ones: held first, then most flagged. */
 export async function GET(request: Request) {
   const denied = requireAdmin(request, "Admin access is disabled.");
   if (denied) return denied;
@@ -15,22 +15,27 @@ export async function GET(request: Request) {
   }
 
   try {
+    const now = new Date();
+    const pendingCount = await prisma.message.count({
+      where: { pending: true, expiresAt: { gt: now } },
+    });
     const messages = await prisma.message.findMany({
-      where: { expiresAt: { gt: new Date() } },
-      orderBy: [{ flags: "desc" }, { createdAt: "desc" }],
+      where: { expiresAt: { gt: now } },
+      orderBy: [{ pending: "desc" }, { flags: "desc" }, { createdAt: "desc" }],
       take: PAGE_SIZE,
       select: {
         id: true,
         content: true,
         likes: true,
         flags: true,
+        pending: true,
         createdAt: true,
         expiresAt: true,
       },
     });
 
     return NextResponse.json(
-      { messages, threshold: getFlagHideThreshold(), limit: PAGE_SIZE },
+      { messages, pendingCount, threshold: getFlagHideThreshold(), limit: PAGE_SIZE },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {

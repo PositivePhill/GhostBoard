@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { cleanupExpiredMessages, defaultExpiresAt } from "@/lib/messages";
 import { getFlagHideThreshold } from "@/lib/flagThreshold";
 import { rateLimit } from "@/lib/rateLimit";
+import { findBlockedContent } from "@/lib/prefilter";
+import { moderate } from "@/lib/moderation";
 
 const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
@@ -28,6 +30,7 @@ export async function GET() {
     const messages = await prisma.message.findMany({
       where: {
         expiresAt: { gt: now },
+        pending: false,
         flags: { lt: threshold },
       },
       orderBy: { createdAt: "desc" },
@@ -78,15 +81,40 @@ export async function POST(request: Request) {
     );
   }
 
+  const blocked = findBlockedContent(content);
+  if (blocked) {
+    return NextResponse.json({ error: blocked }, { status: 400 });
+  }
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }
+
+  const verdict = await moderate(content);
+  if (verdict === "reject") {
+    return NextResponse.json(
+      { error: "This one breaks the house rules, so it was not posted." },
+      { status: 422 },
+    );
+  }
+  if (verdict === "crisis") {
+    return NextResponse.json(
+      {
+        crisis: true,
+        error:
+          "It sounds like you might be going through something heavy. You deserve real support: in the US, call or text 988 (Suicide & Crisis Lifeline), any time. This was not posted.",
+      },
+      { status: 422 },
+    );
+  }
+  const pending = verdict === "hold";
 
   const createdAt = new Date();
   try {
     const message = await prisma.message.create({
       data: {
         content,
+        pending,
         expiresAt: defaultExpiresAt(createdAt),
       },
       select: {
@@ -98,6 +126,8 @@ export async function POST(request: Request) {
       },
     });
 
+    // A held post returns no id or content, so it cannot be liked or flagged yet.
+    if (pending) return NextResponse.json({ pending: true }, { status: 202 });
     return NextResponse.json({ message }, { status: 201 });
   } catch (e) {
     console.error("[GhostBoard] POST /api/messages failed:", e);
