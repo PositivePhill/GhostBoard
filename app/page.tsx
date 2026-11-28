@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { FooterShareButton } from "@/components/FooterShareButton";
 import { MessageBoard } from "@/components/MessageBoard";
 
@@ -48,7 +49,25 @@ export default function Home() {
         <p className="font-mono text-[10px] text-neutral-500 sm:text-[11px]">
           Built by Possum Mattern Studios · ephemeral by design
         </p>
+        <Link
+          href="/admin"
+          prefetch={false}
+          aria-label="Admin login"
+          title="Admin login"
+          className="rounded-full p-1 opacity-60 transition-opacity hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-cyan-400/50 focus-visible:outline-none"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- tiny static mark */}
+          <img src="/possum-mark.webp" alt="" width={32} height={32} loading="lazy" />
+        </Link>
       </footer>
     </main>
   );
 }
+
+/*
+ *      .-.
+ *    _( o o )_      boo.
+ *      |  O  |      GhostBoard: gone in 24 hours.
+ *      |     |
+ *      '^^^^^'
+ */
