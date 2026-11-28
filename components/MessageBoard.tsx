@@ -458,8 +458,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         ) : null}
 
         {loading ? (
-          <div className="glass-panel rounded-[1.375rem] px-7 py-12 text-center sm:px-9">
-            <p className="text-[15px] text-neutral-300">Summoning signals…</p>
+          <div className="gb-loader" role="status">
+            <GhostMascot />
+            <span className="gb-loader-shadow" aria-hidden="true" />
+            <p>Summoning signals…</p>
           </div>
         ) : messages.length === 0 ? (
           <div className="glass-panel rounded-[1.375rem] px-8 py-14 text-center sm:px-11 sm:py-16">

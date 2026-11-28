@@ -2,6 +2,7 @@ import Link from "next/link";
 import { GhostMascot, GhostOutline } from "@/components/GhostIcon";
 import { FooterShareButton } from "@/components/FooterShareButton";
 import { MessageBoard } from "@/components/MessageBoard";
+import { GhostSky } from "@/components/GhostSky";
 
 export default function Home() {
   const allowPublicDelete = process.env.NEXT_PUBLIC_ALLOW_PUBLIC_DELETE === "true";
@@ -10,6 +11,7 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-12 sm:px-6 sm:py-14">
+      <GhostSky />
       <header className="gb-header">
         <p className="gb-pill">
           <GhostOutline />

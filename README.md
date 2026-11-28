@@ -31,6 +31,7 @@
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
 - **Mood chips.** Optionally tag a post Joy, Love, Calm, Blue, or Spooky; the card takes that color.
 - **Ghost animations.** The title ghost floats and blinks, a ghost flies up when you post, and hearts burst when you like. All CSS, and off when reduced motion is requested.
+- **Night sky.** Twinkling stars, faint wandering ghosts, and a bobbing ghost while the feed loads.
 - **Paged feed.** 30 posts at a time, with a button for older ones.
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.

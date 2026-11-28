@@ -481,6 +481,104 @@ body.ghost-shell::after {
   }
 }
 
+/* ---- Sky: stars and wandering ghosts, behind everything on the board ---- */
+
+.gb-sky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gb-stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20px 30px, #e6fbff 50%, transparent 51%),
+    radial-gradient(1px 1px at 140px 90px, #9fe9f5 50%, transparent 51%),
+    radial-gradient(1px 1px at 90px 180px, #ffffff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 210px 220px, #b9c9ff 50%, transparent 51%);
+  background-size: 260px 260px;
+}
+
+.gb-stars-late {
+  opacity: 0.3;
+  background-position: 130px 120px;
+  background-size: 340px 340px;
+}
+
+/* Wanderers appear only when motion is welcome. */
+.gb-wanderer {
+  display: none;
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.gb-wanderer svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gb-wanderer-1 {
+  top: 18%;
+  left: 6%;
+}
+
+.gb-wanderer-2 {
+  top: 55%;
+  right: 7%;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.gb-wanderer-3 {
+  top: 80%;
+  left: 12%;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+/* Smaller on phones, and kept clear of the title. */
+@media (max-width: 639px) {
+  .gb-wanderer {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .gb-wanderer-1 {
+    top: 11%;
+    left: 2%;
+  }
+}
+
+/* ---- Loading ghost ---- */
+
+.gb-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 2rem 0;
+  color: #a9bcc9;
+}
+
+.gb-loader svg {
+  width: 4rem;
+  height: 4rem;
+  filter: drop-shadow(0 0 14px rgba(103, 232, 249, 0.8));
+}
+
+.gb-loader-shadow {
+  width: 2.6rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: rgba(103, 232, 249, 0.25);
+  filter: blur(2px);
+}
+
 /* ---- Motion, only for people who have not asked for less ---- */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -500,6 +598,39 @@ body.ghost-shell::after {
 
   .whisper-in {
     animation: whisper-in 0.6s ease-out;
+  }
+
+  /* Only transform and opacity move, which keeps phones smooth. */
+  .gb-stars {
+    animation: gb-twinkle 4s ease-in-out infinite alternate;
+  }
+
+  .gb-stars-late {
+    animation: gb-twinkle 6s ease-in-out -3s infinite alternate;
+  }
+
+  .gb-wanderer {
+    display: block;
+    animation: gb-wander 26s ease-in-out infinite;
+  }
+
+  .gb-wanderer-2 {
+    animation-duration: 34s;
+    animation-delay: -12s;
+    animation-direction: reverse;
+  }
+
+  .gb-wanderer-3 {
+    animation-duration: 30s;
+    animation-delay: -20s;
+  }
+
+  .gb-loader svg {
+    animation: gb-bob 1.2s ease-in-out infinite;
+  }
+
+  .gb-loader-shadow {
+    animation: gb-shadow 1.2s ease-in-out infinite;
   }
 
   /* The title ghost floats and now and then blinks. */
@@ -623,5 +754,43 @@ body.ghost-shell::after {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes gb-twinkle {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.7;
+  }
+}
+
+@keyframes gb-wander {
+  0%,
+  100% {
+    opacity: 0.08;
+    transform: translate(0, 0) rotate(-6deg);
+  }
+  35% {
+    opacity: 0.22;
+    transform: translate(3vw, -9vh) rotate(7deg);
+  }
+  70% {
+    opacity: 0.14;
+    transform: translate(-2vw, -4vh) rotate(-3deg);
+  }
+}
+
+@keyframes gb-bob {
+  50% {
+    transform: translateY(-0.7rem);
+  }
+}
+
+@keyframes gb-shadow {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.7);
   }
 }
