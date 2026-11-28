@@ -24,7 +24,7 @@
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.
 - **Optional flagging.** The flag button is hidden by default. Posts at or above the flag threshold are hidden from the feed. One flag per post is remembered in the browser only.
-- **Moderation.** Public delete is off. A token-protected admin page (linked from the footer) reviews, keeps, and deletes posts.
+- **Moderation.** Public delete is off. A token-protected admin page reviews, keeps, and deletes posts.
 - **Live feed.** Auto-refreshes every 30 seconds and pauses while the compose box has text or a load, post, like, or flag request is running.
 
 **Current limits:** rate limits are best-effort (see [Rate limits](#rate-limits)). The like and flag API routes accept requests even when their buttons are hidden. See the [roadmap](#roadmap) before running this as an open public board.
