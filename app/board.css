@@ -250,6 +250,56 @@ body.ghost-shell::after {
   text-align: center;
 }
 
+/* ---- Mood chips ---- */
+
+.gb-moods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.gb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid rgba(190, 220, 235, 0.25);
+  border-radius: 999px;
+  background: rgba(13, 30, 43, 0.65);
+  color: #c9d6df;
+  font-size: 0.9rem;
+}
+
+.gb-chip:hover {
+  border-color: var(--mood);
+}
+
+.gb-chip[aria-pressed="true"] {
+  border-color: var(--mood);
+  background: color-mix(in srgb, var(--mood) 18%, rgba(13, 30, 43, 0.8));
+  color: #ffffff;
+  box-shadow: 0 0 16px -4px var(--mood);
+}
+
+/* A mood tints the card edge, glow, bar and tag. */
+.gb-card.gb-card-mood {
+  border-color: color-mix(in srgb, var(--mood) 60%, transparent);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    0 0 22px -10px var(--mood);
+}
+
+.gb-card-mood .gb-bar > span {
+  background: var(--mood);
+  box-shadow: 0 0 8px var(--mood);
+}
+
+.gb-mood-tag {
+  color: var(--mood);
+}
+
 /* ---- Feed ---- */
 
 .gb-feed-title {
@@ -420,6 +470,7 @@ body.ghost-shell::after {
   }
 
   .gb-field,
+  .gb-chip,
   .gb-post,
   .gb-heart {
     transition:

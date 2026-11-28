@@ -16,6 +16,7 @@ model Message {
   flags     Int      @default(0)
   pending   Boolean  @default(false)
   legalHold Boolean  @default(false) @map("legal_hold")
+  mood      String?
   createdAt DateTime @default(now()) @map("created_at")
   expiresAt DateTime @map("expires_at")
 

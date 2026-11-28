@@ -4,11 +4,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fadeOpacity, formatAge, formatTimeLeft, remainingFraction } from "@/lib/countdown";
 import { GhostOutline } from "@/components/GhostIcon";
 import { findBlockedContent } from "@/lib/prefilter";
+import { findMood, MOODS, type Mood } from "@/lib/moods";
 import { appendUnique, fetchPage, fetchPages } from "@/lib/feedClient";
 
 type Message = {
   id: string;
   content: string;
+  mood?: string | null;
   likes: number;
   createdAt: string;
   expiresAt: string;
@@ -67,6 +69,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   const [feedRefreshing, setFeedRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [mood, setMood] = useState<Mood["id"] | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [likedIds, setLikedIds] = useState<Set<string>>(() => new Set());
   const [flaggedIds, setFlaggedIds] = useState<Set<string>>(() => new Set());
@@ -193,7 +196,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       const res = await fetch("/api/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, mood }),
       });
       const data = await res.json();
       if (data.crisis) {
@@ -202,6 +205,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       }
       if (data.pending) {
         setDraft("");
+        setMood(null);
         setNotice("Thanks. Your whisper is waiting for a quick review before it appears.");
         return;
       }
@@ -211,6 +215,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       }
       const msg = data.message as Message;
       setDraft("");
+      setMood(null);
       setSentId(msg.id);
       setMessages((prev) => [
         {
@@ -391,6 +396,21 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             </span>
           </div>
         </div>
+        <div className="gb-moods" role="group" aria-label="Mood (optional)">
+          {MOODS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={mood === option.id}
+              onClick={() => setMood(mood === option.id ? null : option.id)}
+              className="gb-chip"
+              style={{ "--mood": option.color } as React.CSSProperties}
+            >
+              <span aria-hidden>{option.emoji}</span>
+              {option.label}
+            </button>
+          ))}
+        </div>
         <button type="submit" disabled={disablePost} className="gb-post">
           {submitting ? "Posting…" : "Post"}
         </button>
@@ -453,17 +473,30 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
           <ul className="gb-list">
             {messages.map((m) => {
               const isLiked = likedIds.has(m.id);
+              const postMood = findMood(m.mood);
               return (
                 <li
                   key={m.id}
-                  style={{ opacity: fadeOpacity(m.expiresAt, now) }}
-                  className={m.id === sentId ? "gb-card whisper-in" : "gb-card"}
+                  style={
+                    {
+                      opacity: fadeOpacity(m.expiresAt, now),
+                      "--mood": postMood?.color,
+                    } as React.CSSProperties
+                  }
+                  className={`gb-card${postMood ? " gb-card-mood" : ""}${m.id === sentId ? " whisper-in" : ""}`}
                 >
                   <div className="gb-card-row">
                     <div className="gb-card-body">
                       <p className="gb-content">{m.content}</p>
                       <p className="gb-posted" title={formatPostedAt(m.createdAt)}>
                         Posted {formatAge(m.createdAt, now)}
+                        {postMood ? (
+                          <span className="gb-mood-tag">
+                            {" · "}
+                            <span aria-hidden>{postMood.emoji} </span>
+                            {postMood.label}
+                          </span>
+                        ) : null}
                       </p>
                     </div>
                     <div className="gb-actions">

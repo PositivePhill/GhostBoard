@@ -5,6 +5,7 @@ import { getFlagHideThreshold } from "@/lib/flagThreshold";
 import { rateLimit } from "@/lib/rateLimit";
 import { findBlockedContent } from "@/lib/prefilter";
 import { moderate } from "@/lib/moderation";
+import { findMood } from "@/lib/moods";
 import { decodeCursor, encodeCursor } from "@/lib/feedCursor";
 
 const MAX_CONTENT_LENGTH = 2000;
@@ -58,6 +59,7 @@ export async function GET(request: Request) {
       select: {
         id: true,
         content: true,
+        mood: true,
         likes: true,
         createdAt: true,
         expiresAt: true,
@@ -106,6 +108,12 @@ export async function POST(request: Request) {
     );
   }
 
+  const rawMood = (body as { mood?: unknown }).mood ?? null;
+  const mood = rawMood === null ? null : findMood(rawMood)?.id;
+  if (mood === undefined) {
+    return NextResponse.json({ error: "Unknown mood." }, { status: 400 });
+  }
+
   const blocked = findBlockedContent(content);
   if (blocked) {
     return NextResponse.json({ error: blocked }, { status: 400 });
@@ -139,12 +147,14 @@ export async function POST(request: Request) {
     const message = await prisma.message.create({
       data: {
         content,
+        mood,
         pending,
         expiresAt: defaultExpiresAt(createdAt),
       },
       select: {
         id: true,
         content: true,
+        mood: true,
         likes: true,
         createdAt: true,
         expiresAt: true,
