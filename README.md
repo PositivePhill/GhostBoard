@@ -11,6 +11,10 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/PositivePhill/GhostBoard/actions/workflows/ci.yml"><img src="https://github.com/PositivePhill/GhostBoard/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+</p>
+
+<p align="center">
   <img src="public/og/ghostboard-card.png" alt="GhostBoard share card: Anonymous, 24 hour expiry" width="720" />
 </p>
 
