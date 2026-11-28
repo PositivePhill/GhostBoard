@@ -25,24 +25,11 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@keyframes lux-shimmer {
-  0%,
-  100% {
-    opacity: 0.028;
-    transform: rotate(-12deg) translate3d(-6%, 0, 0) scale(1.02);
-  }
-  50% {
-    opacity: 0.055;
-    transform: rotate(-12deg) translate3d(6%, -2%, 0) scale(1.06);
-  }
-}
-
 @layer utilities {
   .glass-panel {
     isolation: isolate;
     position: relative;
     overflow: hidden;
-    border-radius: inherit;
     background:
       radial-gradient(ellipse 105% 80% at 100% -8%, rgba(226, 232, 245, 0.07) 0%, transparent 48%),
       linear-gradient(
@@ -117,74 +104,9 @@
     filter: blur(18px);
     pointer-events: none;
   }
-
-  .ghost-shell::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -2;
-    background-color: var(--background);
-    background-image:
-      radial-gradient(ellipse 95% 55% at 50% -2%, rgba(226, 240, 255, 0.06) 0%, transparent 42%),
-      radial-gradient(ellipse 90% 60% at 50% -6%, var(--glow-cyan), transparent 50%),
-      radial-gradient(ellipse 62% 40% at 118% -4%, rgba(229, 240, 255, 0.055) 0%, transparent 44%),
-      radial-gradient(ellipse 45% 40% at 100% 88%, var(--glow-violet), transparent 50%),
-      radial-gradient(ellipse 38% 36% at -12% 55%, rgba(171, 199, 255, 0.055) 0%, transparent 48%),
-      radial-gradient(ellipse 32% 30% at 22% 100%, rgba(34, 211, 238, 0.05), transparent 46%);
-    pointer-events: none;
-  }
-
-  .ghost-shell::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    opacity: 0.4;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
-      repeating-radial-gradient(
-        circle at 17px 21px,
-        rgba(233, 238, 248, 0.025) 0 1px,
-        transparent 1px 2px
-      );
-    background-size:
-      min(72px, 12vw) min(72px, 12vw),
-      min(72px, 12vw) min(72px, 12vw),
-      auto;
-    pointer-events: none;
-    mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 10%, transparent 72%);
-    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 10%, transparent 72%);
-  }
-}
-
-html:has(body.ghost-shell)::before {
-  content: "";
-  position: fixed;
-  inset: -18%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.05;
-  background: linear-gradient(
-    117deg,
-    transparent 42%,
-    rgba(239, 248, 255, 0.085) 50%,
-    rgba(226, 240, 255, 0.08) 51%,
-    transparent 62%
-  );
-  background-size: 180% 180%;
-  animation: lux-shimmer 22s ease-in-out infinite alternate;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:has(body.ghost-shell)::before {
-    animation: none;
-    opacity: 0.035;
-    transform: rotate(-11deg);
-    inset: -8%;
-    background-size: auto;
-  }
-
   html {
     scroll-behavior: auto;
   }
@@ -194,36 +116,4 @@ body {
   font-family: var(--font-sans);
   background: var(--background);
   color: var(--foreground);
-}
-
-/* Compose box: a soft ghost glow that brightens while typing. */
-.ghost-compose {
-  display: flex;
-  border-radius: 1rem;
-  box-shadow: 0 0 24px -12px rgba(103, 232, 249, 0.45);
-}
-
-.ghost-compose:focus-within {
-  box-shadow:
-    0 0 36px -8px rgba(103, 232, 249, 0.6),
-    0 0 60px -18px rgba(167, 139, 250, 0.55);
-}
-
-/* Motion only for people who have not asked for less of it. */
-@media (prefers-reduced-motion: no-preference) {
-  .ghost-compose {
-    transition: box-shadow 0.35s ease;
-  }
-
-  .whisper-in {
-    animation: whisper-in 0.6s ease-out;
-  }
-}
-
-/* No end keyframe, so each post settles at its own faded opacity. */
-@keyframes whisper-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
