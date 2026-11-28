@@ -76,7 +76,7 @@ Open http://localhost:3000.
 | --- | --- | --- | --- |
 | `DATABASE_URL` | Server | required | Postgres connection string, usually with `?sslmode=require` |
 | `NEXT_PUBLIC_SITE_URL` | Public | `https://$VERCEL_URL` on Vercel, else `http://localhost:3000` | Public site URL for Open Graph share previews. Set it in production: the Vercel fallback is a per-deployment URL that may be access protected. |
-| `ADMIN_DELETE_TOKEN` | Server | unset | Enables admin delete. Never commit a real value |
+| `ADMIN_DELETE_TOKEN` | Server | unset | Enables the admin page and admin delete. Never commit a real value |
 | `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE` | Public | `false` | Set `true` to show a Remove button and let anyone delete any post, with no token. Leave off in production |
 | `NEXT_PUBLIC_ENABLE_LIKES` | Public | `true` | Set `false` to hide the like button |
 | `NEXT_PUBLIC_ENABLE_FLAGS` | Public | `false` | Set `true` to show the flag button |
@@ -99,6 +99,8 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 | `POST /api/messages/:id/like` | Add or remove a like: `{ "liked": true }` or `{ "liked": false }` |
 | `POST /api/messages/:id/flag` | Add one flag |
 | `DELETE /api/messages/:id` | Delete a post (see Moderation) |
+| `GET /api/admin/messages` | Admin only: up to 200 unexpired posts, including hidden ones, most flagged first |
+| `POST /api/admin/messages/:id/keep` | Admin only: clear a post's flags |
 
 ## Rate limits
 
@@ -114,11 +116,13 @@ Counts are held in memory, so each server instance counts separately and counts 
 
 ## Moderation
 
+- **Admin page:** open `/admin` and paste the value of `ADMIN_DELETE_TOKEN`. You can delete any current post, or **Keep** a flagged one, which clears its flags. The token is held in memory only, so a reload asks for it again.
+- Admin requests send the `x-admin-token` header and are limited to 30 per minute per IP.
 - **Admin delete:** `DELETE /api/messages/:id` with header `x-admin-token: <token>`. Success returns `204`.
   - If `ADMIN_DELETE_TOKEN` is unset, the API returns `403` with `{ "error": "Deletion is disabled." }`.
   - A missing or wrong token returns `403` with `{ "error": "Not authorized." }`.
   - If `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE=true`, no token is checked.
-- Flagged posts are hidden, not deleted. There is no admin view of flagged posts; use Prisma Studio to review them.
+- Flagged posts are hidden, not deleted, until you act on them or they expire.
 - Posts still expire after 24 hours.
 
 ## Deployment
