@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fadeOpacity, formatTimeLeft } from "@/lib/countdown";
+import { fadeOpacity, formatAge, formatTimeLeft, remainingFraction } from "@/lib/countdown";
+import { GhostOutline } from "@/components/GhostIcon";
 import { findBlockedContent } from "@/lib/prefilter";
 import { appendUnique, fetchPage, fetchPages } from "@/lib/feedClient";
 
@@ -339,94 +340,64 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
     invalidLength ||
     charCount > CHAR_CAP;
 
-  const fieldRing =
-    "focus-visible:border-cyan-400/60 focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(167,239,247,0.35),0_0_0_2px_rgba(109,212,237,0.28),0_0_26px_-4px_rgba(147,159,246,0.35)]";
-
   return (
-    <div className="flex flex-1 flex-col gap-11">
+    <div className="flex flex-1 flex-col gap-6">
       <div aria-live="polite" aria-atomic="true" className="sr-only">
         {submitting ? "Posting your message." : ""}
         {feedRefreshing && !loading ? "Refreshing messages." : ""}
       </div>
 
-      <form
-        onSubmit={handleSubmit}
-        className="glass-panel flex flex-col gap-5 rounded-[1.375rem] p-6 sm:gap-[1.375rem] sm:p-8"
-        noValidate
-      >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <label
-            htmlFor="content"
-            className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm"
+      <form onSubmit={handleSubmit} className="gb-compose" noValidate>
+        <div className="gb-compose-top">
+          <span className="gb-live">Live</span>
+          <button
+            type="button"
+            onClick={() => void load({ isRefresh: true })}
+            disabled={loading || submitting || feedRefreshing || loadingOlder}
+            title="The feed also refreshes every 30 seconds"
+            className="gb-refresh"
           >
+            <span aria-hidden>↻ </span>
+            {feedRefreshing ? "Refreshing…" : "Refresh feed"}
+          </button>
+        </div>
+        <div className="gb-field">
+          <label htmlFor="content" className="sr-only">
             New whisper
           </label>
-          <div className="flex flex-col items-end gap-1">
-            <button
-              type="button"
-              onClick={() => void load({ isRefresh: true })}
-              disabled={loading || submitting || feedRefreshing || loadingOlder}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.165] bg-white/[0.05] px-3.5 py-2 font-mono text-[11px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] disabled:cursor-not-allowed disabled:opacity-[0.42]"
-            >
-              <span aria-hidden>{feedRefreshing ? "◌" : "↻"}</span>
-              {feedRefreshing ? "Refreshing…" : "Refresh feed"}
-            </button>
-            <span className="hidden text-right font-mono text-[10px] text-neutral-600 sm:inline">
-              Auto-refreshes every 30s
-            </span>
-          </div>
-        </div>
-        <div className="ghost-compose">
           <textarea
             id="content"
             name="content"
             aria-describedby="content-hint"
-            rows={5}
+            rows={3}
             maxLength={CHAR_CAP}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Whisper something into the board…"
-            className={`min-h-[10rem] w-full resize-y rounded-[1rem] border border-white/[0.138] bg-[rgba(4,6,10,0.48)] px-4 py-[1.0625rem] text-[15px] leading-relaxed text-neutral-100 shadow-[inset_0_2px_8px_rgba(0,0,0,0.28)] outline-none outline-offset-2 placeholder:text-neutral-500 active:border-white/22 sm:text-base ${fieldRing}`}
           />
+          <div className={warnChars ? "gb-bar gb-bar-warn" : "gb-bar"} aria-hidden="true">
+            <span style={{ width: `${Math.min(100, (charCount / CHAR_CAP) * 100)}%` }} />
+          </div>
+          <div className="gb-meta">
+            <p
+              id="content-hint"
+              role="status"
+              className={draftWarning ? "gb-meta-warn" : undefined}
+            >
+              {draftWarning ?? "No names, numbers, addresses, emails, or links"}
+            </p>
+            <span className="gb-count" aria-live={warnChars ? "polite" : "off"}>
+              {charCount}/{CHAR_CAP}
+            </span>
+          </div>
         </div>
-        <div className="h-1 overflow-hidden rounded-full bg-white/[0.07]" aria-hidden="true">
-          <div
-            className={`h-full rounded-full transition-[width] duration-200 ${warnChars ? "bg-amber-300" : "bg-linear-to-r from-cyan-300 to-violet-300"}`}
-            style={{ width: `${Math.min(100, (charCount / CHAR_CAP) * 100)}%` }}
-          />
-        </div>
-        <p
-          id="content-hint"
-          role="status"
-          className={`text-[12px] leading-relaxed ${draftWarning ? "text-amber-200" : "text-neutral-500"}`}
-        >
-          {draftWarning ?? "Phone numbers, emails, addresses, and links are blocked."}
-        </p>
-        <div className="flex flex-wrap items-center gap-5 pt-1">
-          <button
-            type="submit"
-            disabled={disablePost}
-            className={`min-h-11 w-full rounded-xl px-7 py-3.5 sm:w-auto text-sm font-semibold outline-none outline-offset-2 transition-[transform,opacity,filter,shadow] hover:brightness-[1.04] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 focus-visible:ring-2 focus-visible:ring-cyan-200/72 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] sm:min-h-[44px] ${
-              disablePost
-                ? "cursor-not-allowed border border-neutral-700/55 bg-neutral-900/72 text-neutral-500 shadow-none saturate-[0.35] grayscale-[0.22] contrast-[0.95]"
-                : "border border-white/15 bg-linear-to-br from-[#dcf7ff] via-[#71dcef] to-[#7ea5ff] text-[#081018] shadow-[0_14px_40px_-10px_rgba(34,188,226,0.35),inset_0_1px_0_rgba(255,255,255,0.65)] contrast-[1.02]"
-            }`}
-          >
-            {submitting ? "Posting…" : "Post"}
-          </button>
-          <span
-            className={`font-mono text-xs tabular-nums tracking-tight sm:text-[13px] ${warnChars ? "text-amber-200/[0.95]" : "text-neutral-500"}`}
-            aria-live={warnChars ? "polite" : "off"}
-          >
-            {charCount} / {CHAR_CAP}
-          </span>
-          <span className="basis-full pt-2 text-center font-mono text-[10px] text-neutral-600 sm:hidden">
-            Auto-refreshes every 30s
-          </span>
-        </div>
+        <button type="submit" disabled={disablePost} className="gb-post">
+          {submitting ? "Posting…" : "Post"}
+        </button>
+        <p className="gb-auto">Auto-refreshes every 30s</p>
       </form>
 
-      <div aria-live="polite" role="status">
+      <div aria-live="polite" role="status" className="empty:-mt-6">
         {sentId ? (
           <p className="whisper-in rounded-[1rem] border border-cyan-300/30 bg-cyan-950/30 px-5 py-3 text-center text-sm text-cyan-50">
             <span aria-hidden>👻 </span>Whisper sent.
@@ -439,7 +410,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         ) : null}
       </div>
 
-      <div aria-live="assertive" role="alert">
+      <div aria-live="assertive" role="alert" className="empty:-mt-6">
         {error ? (
           <p className="relative isolate overflow-hidden rounded-[1rem] border border-red-400/43 bg-linear-to-br from-[rgba(74,21,37,0.58)] via-[rgba(48,14,26,0.52)] to-[rgba(42,22,62,0.36)] px-5 py-[0.9375rem] text-sm text-red-100 shadow-[inset_0_1px_0_rgba(255,235,239,0.12),inset_0_-1px_0_rgba(10,8,14,0.35)] backdrop-blur-md">
             <span
@@ -451,19 +422,11 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         ) : null}
       </div>
 
-      <section aria-label="Message feed" className="flex flex-col gap-7">
-        <div className="flex flex-col gap-3 border-b border-white/[0.1] pb-3">
-          <div className="flex items-end justify-between gap-3">
-            <h2 className="font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-violet-100/88">
-              Live feed
-            </h2>
-          </div>
-          {moderationNote ? (
-            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">
-              {moderationNote}
-            </p>
-          ) : null}
-        </div>
+      <section aria-label="Message feed" className="flex flex-col gap-4">
+        <h2 className="gb-feed-title">Live feed</h2>
+        {moderationNote ? (
+          <p className="text-center text-[13px] text-neutral-400">{moderationNote}</p>
+        ) : null}
 
         {loading ? (
           <div className="glass-panel rounded-[1.375rem] px-7 py-12 text-center sm:px-9">
@@ -487,45 +450,39 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             </div>
           </div>
         ) : (
-          <ul className="flex flex-col gap-[1.125rem] pb-2">
+          <ul className="gb-list">
             {messages.map((m) => {
               const isLiked = likedIds.has(m.id);
               return (
                 <li
                   key={m.id}
                   style={{ opacity: fadeOpacity(m.expiresAt, now) }}
-                  className={`glass-panel rounded-[1.375rem] px-6 pb-6 pt-[1.35rem] sm:px-8 sm:pt-7 sm:pb-7 ${m.id === sentId ? "whisper-in" : ""}`}
+                  className={m.id === sentId ? "gb-card whisper-in" : "gb-card"}
                 >
-                  <p className="whitespace-pre-wrap text-[15px] leading-[1.65] text-neutral-50 sm:text-[15px]">
-                    {m.content}
-                  </p>
-                  <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.098] pt-5">
-                    <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[11px] text-neutral-500 sm:flex-row sm:items-baseline sm:gap-x-3 sm:text-[12px]">
-                      <span className="shrink-0 text-cyan-200/90" title="Time until expiry">
+                  <div className="gb-card-row">
+                    <div className="gb-card-body">
+                      <p className="gb-content">{m.content}</p>
+                      <p className="gb-posted" title={formatPostedAt(m.createdAt)}>
+                        Posted {formatAge(m.createdAt, now)}
+                      </p>
+                    </div>
+                    <div className="gb-actions">
+                      <span className="gb-left" title="Time until expiry">
                         {formatTimeLeft(m.expiresAt, now)}
                       </span>
-                      <span className="hidden text-neutral-600 sm:inline" aria-hidden>
-                        ·
-                      </span>
-                      <span className="truncate tracking-tight text-neutral-500" title="Posted">
-                        {formatPostedAt(m.createdAt)}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       {enableLikes ? (
                         <button
                           type="button"
                           disabled={likeBusyIds.has(m.id)}
                           onClick={() => void toggleLike(m)}
                           aria-label={isLiked ? "Unlike this whisper" : "Like this whisper"}
-                          className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1.5 font-mono text-[11px] tabular-nums outline-none transition-colors focus-visible:border-cyan-400/35 focus-visible:ring-2 focus-visible:ring-cyan-300/48 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910] disabled:cursor-not-allowed disabled:opacity-40 ${
-                            isLiked
-                              ? "text-cyan-100/92 hover:border-cyan-400/22"
-                              : "text-cyan-400/75 hover:border-white/12 hover:text-cyan-200/88"
-                          }`}
+                          aria-pressed={isLiked}
+                          className="gb-heart"
                         >
-                          <span aria-hidden>{isLiked ? "♥" : "♡"}</span>
-                          <span>{m.likes}</span>
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 20s-8-4.8-8-10.6A4.4 4.4 0 0 1 12 6.9a4.4 4.4 0 0 1 8 2.5C20 15.2 12 20 12 20z" />
+                          </svg>
+                          {m.likes}
                         </button>
                       ) : null}
                       {enableFlags ? (
@@ -534,11 +491,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
                           disabled={flaggedIds.has(m.id) || flagBusyIds.has(m.id)}
                           onClick={() => void submitFlag(m.id)}
                           aria-label="Flag this whisper"
-                          className={`min-h-11 min-w-11 rounded-md px-2 py-1.5 font-mono text-[12px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-violet-400/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910] disabled:cursor-default ${
-                            flaggedIds.has(m.id)
-                              ? "text-neutral-600"
-                              : "text-violet-200/75 hover:text-violet-100/90"
-                          }`}
+                          className="gb-icon-button"
                         >
                           <span aria-hidden>⚑</span>
                         </button>
@@ -547,12 +500,19 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
                         <button
                           type="button"
                           onClick={() => void removeMessage(m.id)}
-                          className="min-h-11 shrink-0 rounded-md px-2 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-red-400/88 transition-colors hover:bg-red-950/42 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#080910]"
+                          className="gb-icon-button gb-remove"
                         >
                           Remove
                         </button>
                       ) : null}
                     </div>
+                  </div>
+                  <div className="gb-bar" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${remainingFraction(m.createdAt, m.expiresAt, now) * 100}%`,
+                      }}
+                    />
                   </div>
                 </li>
               );
@@ -565,9 +525,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             type="button"
             onClick={() => void loadOlder()}
             disabled={loadingOlder || feedRefreshing}
-            className="self-center rounded-lg border border-white/[0.165] bg-white/[0.05] px-4 py-2.5 font-mono text-[12px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-[0.42]"
+            className="gb-older"
           >
             {loadingOlder ? "Loading…" : "Load older whispers"}
+            <GhostOutline />
           </button>
         ) : null}
       </section>

@@ -23,3 +23,18 @@ export function fadeOpacity(expiresAt: string, now: number): number {
   const remaining = Math.min(1, msLeft(expiresAt, now) / FADE_WINDOW_MS);
   return MIN_OPACITY + (1 - MIN_OPACITY) * remaining;
 }
+
+/** Share of the post's lifetime still left, from 1 down to 0. */
+export function remainingFraction(createdAt: string, expiresAt: string, now: number): number {
+  const lifetime = new Date(expiresAt).getTime() - new Date(createdAt).getTime();
+  if (lifetime <= 0) return 0;
+  return Math.min(1, msLeft(expiresAt, now) / lifetime);
+}
+
+/** "just now", "5m ago", or "3h ago". */
+export function formatAge(createdAt: string, now: number): string {
+  const minutes = Math.floor((now - new Date(createdAt).getTime()) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  return `${Math.floor(minutes / 60)}h ago`;
+}
