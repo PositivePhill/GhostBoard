@@ -25,6 +25,7 @@
 - **Anonymous posting.** No sign-up, no profiles, no names. Posts are 1 to 2000 characters.
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
 - **Opportunistic cleanup.** Expired rows are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
+- **Compose box.** Warns while you type if text looks like a phone number, email, address, or link, shows how full the post is, and confirms when it is sent.
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
 - **Paged feed.** 30 posts at a time, with a button for older ones.
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
