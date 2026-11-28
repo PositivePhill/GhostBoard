@@ -90,7 +90,7 @@ Next.js 15 (App Router), React 19, TypeScript, PostgreSQL with Prisma 6, plain C
 
 ## Quick start
 
-You need Node.js 18.18 or newer and a PostgreSQL database.
+You need Node.js 22.12 or newer and a PostgreSQL database.
 
 ```bash
 git clone https://github.com/PositivePhill/GhostBoard.git
