@@ -39,6 +39,12 @@ export default function Home() {
         >
           House rules and reporting
         </Link>
+        <Link
+          href="/privacy"
+          className="font-mono text-[11px] text-neutral-400 underline underline-offset-2 hover:text-cyan-200"
+        >
+          Privacy
+        </Link>
         {/* Intentional <img> for a tiny static mark (not next/image). */}
         {/* eslint-disable-next-line @next/next/no-img-element -- brand asset; no optimization dep */}
         <img
