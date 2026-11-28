@@ -35,13 +35,11 @@ export const metadata: Metadata = {
     apple: "/favicon.webp",
   },
   title: "GhostBoard",
-  description:
-    "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
+  description: "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
   openGraph: {
     url: origin,
     title: "GhostBoard",
-    description:
-      "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
+    description: "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
     type: "website",
     images: [
       {
@@ -55,8 +53,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "GhostBoard",
-    description:
-      "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
+    description: "Anonymous thoughts that vanish after 24 hours — Possum Lux ghost board.",
     images: [ghostboardOgImage],
   },
 };

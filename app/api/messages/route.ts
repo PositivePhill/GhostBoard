@@ -8,10 +8,7 @@ const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
 
 function databaseNotConfiguredResponse() {
-  return NextResponse.json(
-    { error: "Database is not configured." },
-    { status: 500 },
-  );
+  return NextResponse.json({ error: "Database is not configured." }, { status: 500 });
 }
 
 export async function GET() {
@@ -46,10 +43,7 @@ export async function GET() {
     return NextResponse.json({ messages });
   } catch (e) {
     console.error("[GhostBoard] GET /api/messages failed:", e);
-    return NextResponse.json(
-      { error: "Failed to load messages." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to load messages." }, { status: 500 });
   }
 }
 
@@ -107,9 +101,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ message }, { status: 201 });
   } catch (e) {
     console.error("[GhostBoard] POST /api/messages failed:", e);
-    return NextResponse.json(
-      { error: "Failed to create message." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to create message." }, { status: 500 });
   }
 }

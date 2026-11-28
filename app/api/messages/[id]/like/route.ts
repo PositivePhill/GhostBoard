@@ -5,10 +5,7 @@ import { rateLimit } from "@/lib/rateLimit";
 type RouteContext = { params: Promise<{ id: string }> };
 
 function databaseNotConfiguredResponse() {
-  return NextResponse.json(
-    { error: "Database is not configured." },
-    { status: 500 },
-  );
+  return NextResponse.json({ error: "Database is not configured." }, { status: 500 });
 }
 
 export async function POST(request: Request, context: RouteContext) {

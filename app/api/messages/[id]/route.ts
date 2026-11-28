@@ -16,10 +16,7 @@ export async function DELETE(request: Request, context: RouteContext) {
   const { id } = await context.params;
 
   if (!process.env.DATABASE_URL) {
-    return NextResponse.json(
-      { error: "Database is not configured." },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Database is not configured." }, { status: 500 });
   }
 
   if (!allowPublicDeleteFromEnv()) {

@@ -315,7 +315,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         noValidate
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <label htmlFor="content" className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm">
+          <label
+            htmlFor="content"
+            className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm"
+          >
             New whisper
           </label>
           <div className="flex flex-col items-end gap-1">
@@ -370,7 +373,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       <div aria-live="assertive" role="alert">
         {error ? (
           <p className="relative isolate overflow-hidden rounded-[1rem] border border-red-400/43 bg-linear-to-br from-[rgba(74,21,37,0.58)] via-[rgba(48,14,26,0.52)] to-[rgba(42,22,62,0.36)] px-5 py-[0.9375rem] text-sm text-red-100 shadow-[inset_0_1px_0_rgba(255,235,239,0.12),inset_0_-1px_0_rgba(10,8,14,0.35)] backdrop-blur-md">
-            <span className="pointer-events-none absolute inset-x-[-12%] top-0 z-0 block h-[1px] bg-linear-to-r from-transparent via-[rgba(255,213,217,0.55)] to-transparent opacity-95" aria-hidden />
+            <span
+              className="pointer-events-none absolute inset-x-[-12%] top-0 z-0 block h-[1px] bg-linear-to-r from-transparent via-[rgba(255,213,217,0.55)] to-transparent opacity-95"
+              aria-hidden
+            />
             <span className="relative z-[1]">{error}</span>
           </p>
         ) : null}
@@ -384,7 +390,9 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             </h2>
           </div>
           {moderationNote ? (
-            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">{moderationNote}</p>
+            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">
+              {moderationNote}
+            </p>
           ) : null}
         </div>
 
