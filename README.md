@@ -29,6 +29,7 @@
 - **Design.** Aurora fog background, glowing title, glass cards, and a countdown bar on every post. Plain CSS in `app/board.css`; motion is off when reduced motion is requested.
 - **Compose box.** Warns while you type if text looks like a phone number, email, address, or link, shows how full the post is, and confirms when it is sent.
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
+- **Mood chips.** Optionally tag a post Joy, Love, Calm, Blue, or Spooky; the card takes that color.
 - **Paged feed.** 30 posts at a time, with a button for older ones.
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.
@@ -108,7 +109,7 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 | Route | Purpose |
 | --- | --- |
 | `GET /api/messages` | 30 unexpired, published posts under the flag threshold, newest first, plus `nextCursor`. `?before=<nextCursor>` returns older ones. The first page also runs cleanup |
-| `POST /api/messages` | Create a post: `{ "content": "..." }` |
+| `POST /api/messages` | Create a post: `{ "content": "...", "mood": "calm" }`. `mood` is optional: `joy`, `love`, `calm`, `blue`, or `spooky` |
 | `POST /api/admin/messages/:id/approve` | Admin only: publish a held post |
 | `POST /api/admin/messages/:id/hold` | Admin only: `{ "hold": true }` preserves a post, `false` releases it |
 | `POST /api/messages/:id/like` | Add or remove a like: `{ "liked": true }` or `{ "liked": false }` |
