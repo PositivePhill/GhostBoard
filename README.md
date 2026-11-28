@@ -22,6 +22,7 @@
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
 - **Opportunistic cleanup.** Expired rows are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
+- **Paged feed.** 30 posts at a time, with a button for older ones.
 - **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.
 - **Optional flagging.** The flag button is hidden by default. Posts at or above the flag threshold are hidden from the feed. One flag per post is remembered in the browser only.
@@ -99,7 +100,7 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/messages` | Unexpired, published posts under the flag threshold, newest first. Also runs cleanup |
+| `GET /api/messages` | 30 unexpired, published posts under the flag threshold, newest first, plus `nextCursor`. `?before=<nextCursor>` returns older ones. The first page also runs cleanup |
 | `POST /api/messages` | Create a post: `{ "content": "..." }` |
 | `POST /api/admin/messages/:id/approve` | Admin only: publish a held post |
 | `POST /api/messages/:id/like` | Add or remove a like: `{ "liked": true }` or `{ "liked": false }` |
@@ -149,7 +150,6 @@ Until the schema exists on the target database, any API call that touches Prisma
 - Shared (durable) rate limiting across server instances
 - Server-enforced one like and one flag per visitor
 - Scheduled cleanup job so deletes do not depend on feed traffic
-- Pagination for the feed
 
 ## License and credits
 
