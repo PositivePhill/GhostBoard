@@ -70,7 +70,10 @@ export function AdminPanel() {
   return (
     <div className="flex flex-col gap-5">
       {error ? (
-        <p role="alert" className="rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-100">
+        <p
+          role="alert"
+          className="rounded-xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-100"
+        >
           {error}
         </p>
       ) : null}
@@ -119,7 +122,9 @@ export function AdminPanel() {
             <ul className="flex flex-col gap-4">
               {feed.messages.map((m) => (
                 <li key={m.id} className="glass-panel flex flex-col gap-3 rounded-[1.375rem] p-5">
-                  <p className="whitespace-pre-wrap break-words text-[15px] text-neutral-50">{m.content}</p>
+                  <p className="whitespace-pre-wrap break-words text-[15px] text-neutral-50">
+                    {m.content}
+                  </p>
                   <p className="font-mono text-[11px] text-neutral-400">
                     <span className={m.flags > 0 ? "text-amber-200" : undefined}>
                       {m.flags} flags{m.flags >= feed.threshold ? " · hidden from feed" : ""}
@@ -129,11 +134,21 @@ export function AdminPanel() {
                     {new Date(m.expiresAt).toLocaleString()}
                   </p>
                   <div className="flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => remove(m.id)} className={`${button} text-red-300`}>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => remove(m.id)}
+                      className={`${button} text-red-300`}
+                    >
                       Delete
                     </button>
                     {m.flags > 0 ? (
-                      <button type="button" disabled={busy} onClick={() => keep(m.id)} className={button}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => keep(m.id)}
+                        className={button}
+                      >
                         Keep (clear flags)
                       </button>
                     ) : null}

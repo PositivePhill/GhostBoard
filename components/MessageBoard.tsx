@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fadeOpacity, formatTimeLeft } from "@/lib/countdown";
 
 type Message = {
   id: string;
@@ -37,19 +38,6 @@ function writeIdSet(key: string, ids: Set<string>): void {
   }
 }
 
-function formatTimeLeft(expiresAt: string): string {
-  const end = new Date(expiresAt).getTime();
-  const now = Date.now();
-  const ms = Math.max(0, end - now);
-  const h = Math.floor(ms / (1000 * 60 * 60));
-  const m = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-  const s = Math.floor((ms % (1000 * 60)) / 1000);
-  if (h <= 0 && m <= 0 && s <= 0) return "≤0s";
-  if (h <= 0 && m <= 0) return `${s}s left`;
-  if (h <= 0) return `${m}m left`;
-  return `${h}h ${m.toString().padStart(2, "0")}m left`;
-}
-
 function formatPostedAt(iso: string): string {
   const d = new Date(iso);
   const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -82,6 +70,12 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   const [likeBusyIds, setLikeBusyIds] = useState<Set<string>>(() => new Set());
   const [flagBusyIds, setFlagBusyIds] = useState<Set<string>>(() => new Set());
   const [moderationNote, setModerationNote] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, []);
 
   const guardRef = useRef({
     draftNonEmpty: false,
@@ -315,7 +309,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
         noValidate
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <label htmlFor="content" className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm">
+          <label
+            htmlFor="content"
+            className="text-[13px] font-medium tracking-wide text-neutral-200 sm:text-sm"
+          >
             New whisper
           </label>
           <div className="flex flex-col items-end gap-1">
@@ -370,7 +367,10 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       <div aria-live="assertive" role="alert">
         {error ? (
           <p className="relative isolate overflow-hidden rounded-[1rem] border border-red-400/43 bg-linear-to-br from-[rgba(74,21,37,0.58)] via-[rgba(48,14,26,0.52)] to-[rgba(42,22,62,0.36)] px-5 py-[0.9375rem] text-sm text-red-100 shadow-[inset_0_1px_0_rgba(255,235,239,0.12),inset_0_-1px_0_rgba(10,8,14,0.35)] backdrop-blur-md">
-            <span className="pointer-events-none absolute inset-x-[-12%] top-0 z-0 block h-[1px] bg-linear-to-r from-transparent via-[rgba(255,213,217,0.55)] to-transparent opacity-95" aria-hidden />
+            <span
+              className="pointer-events-none absolute inset-x-[-12%] top-0 z-0 block h-[1px] bg-linear-to-r from-transparent via-[rgba(255,213,217,0.55)] to-transparent opacity-95"
+              aria-hidden
+            />
             <span className="relative z-[1]">{error}</span>
           </p>
         ) : null}
@@ -384,7 +384,9 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             </h2>
           </div>
           {moderationNote ? (
-            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">{moderationNote}</p>
+            <p className="text-center font-mono text-[12px] leading-relaxed text-neutral-400">
+              {moderationNote}
+            </p>
           ) : null}
         </div>
 
@@ -416,6 +418,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
               return (
                 <li
                   key={m.id}
+                  style={{ opacity: fadeOpacity(m.expiresAt, now) }}
                   className="glass-panel rounded-[1.375rem] px-6 pb-6 pt-[1.35rem] sm:px-8 sm:pt-7 sm:pb-7"
                 >
                   <p className="whitespace-pre-wrap text-[15px] leading-[1.65] text-neutral-50 sm:text-[15px]">
@@ -424,7 +427,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
                   <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-white/[0.098] pt-5">
                     <div className="flex min-w-0 flex-col gap-1.5 font-mono text-[11px] text-neutral-500 sm:flex-row sm:items-baseline sm:gap-x-3 sm:text-[12px]">
                       <span className="shrink-0 text-cyan-200/90" title="Time until expiry">
-                        {formatTimeLeft(m.expiresAt)} remaining
+                        {formatTimeLeft(m.expiresAt, now)}
                       </span>
                       <span className="hidden text-neutral-600 sm:inline" aria-hidden>
                         ·

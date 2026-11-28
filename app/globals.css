@@ -44,11 +44,7 @@
     overflow: hidden;
     border-radius: inherit;
     background:
-      radial-gradient(
-        ellipse 105% 80% at 100% -8%,
-        rgba(226, 232, 245, 0.07) 0%,
-        transparent 48%
-      ),
+      radial-gradient(ellipse 105% 80% at 100% -8%, rgba(226, 232, 245, 0.07) 0%, transparent 48%),
       linear-gradient(
         146deg,
         rgba(255, 255, 255, 0.075) 0%,
@@ -129,23 +125,11 @@
     z-index: -2;
     background-color: var(--background);
     background-image:
-      radial-gradient(
-        ellipse 95% 55% at 50% -2%,
-        rgba(226, 240, 255, 0.06) 0%,
-        transparent 42%
-      ),
+      radial-gradient(ellipse 95% 55% at 50% -2%, rgba(226, 240, 255, 0.06) 0%, transparent 42%),
       radial-gradient(ellipse 90% 60% at 50% -6%, var(--glow-cyan), transparent 50%),
-      radial-gradient(
-        ellipse 62% 40% at 118% -4%,
-        rgba(229, 240, 255, 0.055) 0%,
-        transparent 44%
-      ),
+      radial-gradient(ellipse 62% 40% at 118% -4%, rgba(229, 240, 255, 0.055) 0%, transparent 44%),
       radial-gradient(ellipse 45% 40% at 100% 88%, var(--glow-violet), transparent 50%),
-      radial-gradient(
-        ellipse 38% 36% at -12% 55%,
-        rgba(171, 199, 255, 0.055) 0%,
-        transparent 48%
-      ),
+      radial-gradient(ellipse 38% 36% at -12% 55%, rgba(171, 199, 255, 0.055) 0%, transparent 48%),
       radial-gradient(ellipse 32% 30% at 22% 100%, rgba(34, 211, 238, 0.05), transparent 46%);
     pointer-events: none;
   }
@@ -170,11 +154,7 @@
       auto;
     pointer-events: none;
     mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 10%, transparent 72%);
-    -webkit-mask-image: radial-gradient(
-      ellipse 75% 70% at 50% 35%,
-      black 10%,
-      transparent 72%
-    );
+    -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, black 10%, transparent 72%);
   }
 }
 

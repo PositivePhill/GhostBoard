@@ -52,3 +52,11 @@ export default function Home() {
     </main>
   );
 }
+
+/*
+ *      .-.
+ *    _( o o )_      boo.
+ *      |  O  |      GhostBoard: gone in 24 hours.
+ *      |     |
+ *      '^^^^^'
+ */
