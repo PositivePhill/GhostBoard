@@ -25,9 +25,17 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   try {
-    await prisma.message.delete({ where: { id } });
-  } catch {
-    return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    // A post under legal hold is never deleted, whoever asks.
+    const { count } = await prisma.message.deleteMany({ where: { id, legalHold: false } });
+    if (count === 0) {
+      const held = await prisma.message.findUnique({ where: { id }, select: { id: true } });
+      return held
+        ? NextResponse.json({ error: "This post is under legal hold." }, { status: 409 })
+        : NextResponse.json({ error: "Message not found" }, { status: 404 });
+    }
+  } catch (e) {
+    console.error("[GhostBoard] DELETE /api/messages/[id] failed:", e);
+    return NextResponse.json({ error: "Failed to delete message." }, { status: 500 });
   }
 
   return new NextResponse(null, { status: 204 });

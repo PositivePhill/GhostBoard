@@ -38,7 +38,7 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     if (liked) {
       const row = await prisma.message.updateMany({
-        where: { id },
+        where: { id, legalHold: false },
         data: { likes: { increment: 1 } },
       });
       if (row.count === 0) {
@@ -48,7 +48,7 @@ export async function POST(request: Request, context: RouteContext) {
       const result = await prisma.$executeRaw`
         UPDATE "messages"
         SET "likes" = GREATEST("likes" - 1, 0)
-        WHERE "id" = ${id};
+        WHERE "id" = ${id} AND "legal_hold" = false;
       `;
       const n = typeof result === "bigint" ? Number(result) : result;
       if (n === 0) {

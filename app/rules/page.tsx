@@ -62,8 +62,9 @@ export default function RulesPage() {
         </p>
       </section>
       <p className="text-neutral-400">
-        Posts are hidden after 24 hours. Do not post anything you would not want others to copy or
-        screenshot.
+        Posts are hidden after 24 hours. A post may be kept longer, out of public view, if there is
+        a legal reason or a serious report. Do not post anything you would not want others to copy
+        or screenshot.
       </p>
       <Link href="/" className={link}>
         Back to the board

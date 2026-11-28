@@ -35,7 +35,7 @@ export async function POST(request: Request, context: RouteContext) {
 
   try {
     const updated = await prisma.message.update({
-      where: { id },
+      where: { id, legalHold: false },
       data: { flags: { increment: 1 } },
       select: { flags: true },
     });

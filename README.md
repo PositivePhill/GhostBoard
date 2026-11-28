@@ -24,7 +24,8 @@
 
 - **Anonymous posting.** No sign-up, no profiles, no names. Posts are 1 to 2000 characters.
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
-- **Opportunistic cleanup.** Expired rows are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
+- **Legal hold.** From `/admin`, a post can be preserved: it leaves the public feed and is skipped by cleanup and delete until released.
+- **Opportunistic cleanup.** Expired rows (except held ones) are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
 - **Design.** Aurora fog background, glowing title, glass cards, and a countdown bar on every post. Plain CSS in `app/board.css`; motion is off when reduced motion is requested.
 - **Compose box.** Warns while you type if text looks like a phone number, email, address, or link, shows how full the post is, and confirms when it is sent.
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
@@ -109,10 +110,11 @@ DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
 | `GET /api/messages` | 30 unexpired, published posts under the flag threshold, newest first, plus `nextCursor`. `?before=<nextCursor>` returns older ones. The first page also runs cleanup |
 | `POST /api/messages` | Create a post: `{ "content": "..." }` |
 | `POST /api/admin/messages/:id/approve` | Admin only: publish a held post |
+| `POST /api/admin/messages/:id/hold` | Admin only: `{ "hold": true }` preserves a post, `false` releases it |
 | `POST /api/messages/:id/like` | Add or remove a like: `{ "liked": true }` or `{ "liked": false }` |
 | `POST /api/messages/:id/flag` | Add one flag |
 | `DELETE /api/messages/:id` | Delete a post (see Moderation) |
-| `GET /api/admin/messages` | Admin only: up to 200 unexpired posts, including hidden ones, most flagged first |
+| `GET /api/admin/messages` | Admin only: up to 200 posts: those under legal hold, then unexpired ones |
 | `POST /api/admin/messages/:id/keep` | Admin only: clear a post's flags |
 
 ## Rate limits
@@ -142,7 +144,8 @@ Counts are held in memory, so each server instance counts separately and counts 
   - A missing or wrong token returns `403` with `{ "error": "Not authorized." }`.
   - If `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE=true`, no token is checked.
 - Flagged posts are hidden, not deleted, until you act on them or they expire.
-- Posts still expire after 24 hours.
+- Posts still expire after 24 hours, unless under legal hold. A hold keeps only the post as stored; it is not a backup, an export, or proof of legal compliance. Posts already deleted cannot be recovered.
+- Deleting a held post returns `409`.
 
 ## Deployment
 

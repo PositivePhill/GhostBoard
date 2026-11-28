@@ -15,6 +15,7 @@ model Message {
   likes     Int      @default(0)
   flags     Int      @default(0)
   pending   Boolean  @default(false)
+  legalHold Boolean  @default(false) @map("legal_hold")
   createdAt DateTime @default(now()) @map("created_at")
   expiresAt DateTime @map("expires_at")
 
