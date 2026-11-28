@@ -7,8 +7,7 @@
 <p align="center"><strong>Anonymous thoughts that vanish after 24 hours.</strong><br/>No accounts. No names. Keep it human.</p>
 
 <p align="center">
-  <a href="https://ghost-board.vercel.app/">Live demo</a> ·
-  Built by <a href="https://github.com/PositivePhill">Possum Mattern Studios</a>
+  <a href="https://ghost-board.vercel.app/">Live demo</a>
 </p>
 
 <p align="center">
@@ -22,9 +21,10 @@
 - **Anonymous posting.** No sign-up, no profiles, no names. Posts are 1 to 2000 characters.
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
 - **Opportunistic cleanup.** Expired rows are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
+- **Live countdown.** Each post shows its time left, ticking every second, and fades during its last six hours.
 - **Anonymous likes.** Server-side counts, shown by default. One like per post is remembered in the browser only; the server does not enforce it.
 - **Optional flagging.** The flag button is hidden by default. Posts at or above the flag threshold are hidden from the feed. One flag per post is remembered in the browser only.
-- **Moderation defaults.** Public delete is off. Admin delete uses a server-side token.
+- **Moderation.** Public delete is off. A token-protected admin page (linked from the footer) reviews, keeps, and deletes posts.
 - **Live feed.** Auto-refreshes every 30 seconds and pauses while the compose box has text or a load, post, like, or flag request is running.
 
 **Current limits:** rate limits are best-effort (see [Rate limits](#rate-limits)). The like and flag API routes accept requests even when their buttons are hidden. See the [roadmap](#roadmap) before running this as an open public board.
@@ -64,11 +64,14 @@ Open http://localhost:3000.
 | `npm run dev` | Development server (Turbopack) |
 | `npm run build` | `prisma generate`, then `next build` |
 | `npm start` | Serve the production build |
-| `npm run lint` | Run ESLint. It also scans `.next/` if present, which reports errors from build output |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests (Vitest) |
+| `npm run format` | Format the code with Prettier |
+| `npm run format:check` | Check formatting without changing files |
 | `npm run db:push` | Push the Prisma schema without migrations |
 | `npm run db:studio` | Open Prisma Studio |
 
-`prisma generate` also runs automatically after `npm install`. There is no test suite yet.
+`prisma generate` also runs automatically after `npm install`.
 
 ## Environment variables
 
@@ -146,6 +149,6 @@ Until the schema exists on the target database, any API call that touches Prisma
 
 ## License and credits
 
-Designed and built by Phillip Mattern at **Possum Mattern Studios**.
+Designed and built by [Phillip Mattern](https://github.com/PositivePhill) at **Possum Mattern Studios**.
 
 Licensed under the [Apache License 2.0](LICENSE).
