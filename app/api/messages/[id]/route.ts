@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/adminAuth";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -22,14 +23,8 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   if (!allowPublicDeleteFromEnv()) {
-    const adminToken = process.env.ADMIN_DELETE_TOKEN;
-    if (!adminToken) {
-      return NextResponse.json({ error: "Deletion is disabled." }, { status: 403 });
-    }
-    const headerToken = request.headers.get("x-admin-token");
-    if (!headerToken || headerToken !== adminToken) {
-      return NextResponse.json({ error: "Not authorized." }, { status: 403 });
-    }
+    const denied = requireAdmin(request, "Deletion is disabled.");
+    if (denied) return denied;
   }
 
   try {
