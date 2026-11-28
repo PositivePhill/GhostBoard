@@ -8,6 +8,7 @@ type AdminMessage = {
   likes: number;
   flags: number;
   pending: boolean;
+  legalHold: boolean;
   createdAt: string;
   expiresAt: string;
 };
@@ -29,8 +30,12 @@ export function AdminPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function call(path: string, method = "GET"): Promise<Response | null> {
-    const res = await fetch(path, { method, headers: { "x-admin-token": token } });
+  async function call(path: string, method = "GET", body?: object): Promise<Response | null> {
+    const res = await fetch(path, {
+      method,
+      headers: { "x-admin-token": token },
+      body: body && JSON.stringify(body),
+    });
     if (res.ok) return res;
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     setError(data.error ?? "Request failed.");
@@ -70,6 +75,16 @@ export function AdminPanel() {
   function approve(id: string) {
     void run(async () => {
       if (await call(`/api/admin/messages/${id}/approve`, "POST")) await load();
+    });
+  }
+
+  function setHold(id: string, hold: boolean) {
+    const question = hold
+      ? "Put this post on legal hold? It leaves the public feed and will not be deleted."
+      : "Release the hold? If the post has expired, it will be deleted soon.";
+    if (!confirm(question)) return;
+    void run(async () => {
+      if (await call(`/api/admin/messages/${id}/hold`, "POST", { hold })) await load();
     });
   }
 
@@ -150,6 +165,9 @@ export function AdminPanel() {
                     {m.content}
                   </p>
                   <p className="font-mono text-[11px] text-neutral-400">
+                    {m.legalHold ? (
+                      <span className="text-violet-200">LEGAL HOLD · hidden and preserved · </span>
+                    ) : null}
                     {m.pending ? <span className="text-amber-200">held for review · </span> : null}
                     <span className={m.flags > 0 ? "text-amber-200" : undefined}>
                       {m.flags} flags{m.flags >= feed.threshold ? " · hidden from feed" : ""}
@@ -158,8 +176,8 @@ export function AdminPanel() {
                     {m.likes} likes · posted {new Date(m.createdAt).toLocaleString()} · expires{" "}
                     {new Date(m.expiresAt).toLocaleString()}
                   </p>
-                  <div className="flex gap-2">
-                    {m.pending ? (
+                  <div className="flex flex-wrap gap-2">
+                    {m.pending && !m.legalHold ? (
                       <button
                         type="button"
                         disabled={busy}
@@ -172,12 +190,20 @@ export function AdminPanel() {
                     <button
                       type="button"
                       disabled={busy}
+                      onClick={() => setHold(m.id, !m.legalHold)}
+                      className={button}
+                    >
+                      {m.legalHold ? "Release hold" : "Legal hold"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || m.legalHold}
                       onClick={() => remove(m.id)}
                       className={`${button} text-red-300`}
                     >
                       Delete
                     </button>
-                    {m.flags > 0 ? (
+                    {m.flags > 0 && !m.legalHold ? (
                       <button
                         type="button"
                         disabled={busy}

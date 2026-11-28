@@ -43,6 +43,7 @@ export async function GET(request: Request) {
       where: {
         expiresAt: { gt: now },
         pending: false,
+        legalHold: false,
         flags: { lt: threshold },
         ...(cursor && {
           OR: [
