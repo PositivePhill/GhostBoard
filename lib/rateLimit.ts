@@ -18,15 +18,18 @@ function clientIp(request: Request): string {
   );
 }
 
-/** Returns a 429 response when the caller is over the limit, otherwise null. */
+/**
+ * Returns a 429 response when the caller is over the limit, otherwise null.
+ * Pass a null request to count everyone together.
+ */
 export function rateLimit(
-  request: Request,
+  request: Request | null,
   scope: string,
   limit: number,
   windowMs: number,
 ): NextResponse | null {
   const now = Date.now();
-  const key = `${scope}:${clientIp(request)}`;
+  const key = `${scope}:${request ? clientIp(request) : "everyone"}`;
   let current = windows.get(key);
 
   if (!current || current.resetAt <= now) {
