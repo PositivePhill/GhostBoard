@@ -15,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@prisma/client": "^6.11.0",
+    "@prisma/client": "6.19.3",
     "next": "15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -29,9 +29,18 @@
     "eslint": "^9",
     "eslint-config-next": "15.5.4",
     "prettier": "3.10.1",
-    "prisma": "^6.11.0",
+    "prisma": "6.19.3",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "3.2.7"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.23"
+    },
+    "@prisma/config": {
+      "effect": "^3.22.5",
+      "deepmerge-ts": "^8.0.2"
+    }
   }
 }
