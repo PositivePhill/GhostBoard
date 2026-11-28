@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rateLimit";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -11,6 +12,9 @@ function databaseNotConfiguredResponse() {
 }
 
 export async function POST(request: Request, context: RouteContext) {
+  const limited = rateLimit(request, "like", 30, 60_000);
+  if (limited) return limited;
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }

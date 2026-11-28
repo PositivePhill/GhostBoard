@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cleanupExpiredMessages, defaultExpiresAt } from "@/lib/messages";
 import { getFlagHideThreshold } from "@/lib/flagThreshold";
+import { rateLimit } from "@/lib/rateLimit";
 
 const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
@@ -53,6 +54,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(request, "post", 5, 60_000);
+  if (limited) return limited;
+
   let body: unknown;
   try {
     body = await request.json();

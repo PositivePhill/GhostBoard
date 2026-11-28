@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getFlagHideThreshold } from "@/lib/flagThreshold";
+import { rateLimit } from "@/lib/rateLimit";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -20,12 +21,19 @@ function isMissingRecord(error: unknown): boolean {
   );
 }
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
+  const limited = rateLimit(request, "flag", 5, 10 * 60_000);
+  if (limited) return limited;
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }
 
   const { id } = await context.params;
+  // One flag per post per IP, so one visitor cannot reach the hide threshold alone.
+  const repeat = rateLimit(request, `flag:${id}`, 1, 24 * 60 * 60_000);
+  if (repeat) return repeat;
+
   const threshold = getFlagHideThreshold();
 
   try {
