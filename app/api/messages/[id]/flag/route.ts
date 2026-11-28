@@ -22,6 +22,11 @@ export async function POST(request: Request, context: RouteContext) {
   const limited = rateLimit(request, "flag", 5, 10 * 60_000);
   if (limited) return limited;
 
+  // Hiding the button is not enough: the address must refuse too.
+  if (process.env.NEXT_PUBLIC_ENABLE_FLAGS !== "true") {
+    return NextResponse.json({ error: "Flagging is turned off." }, { status: 404 });
+  }
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }

@@ -27,6 +27,7 @@ const request = (method: string, body?: unknown, token = "unit-test-value") =>
 beforeEach(() => {
   vi.stubEnv("DATABASE_URL", "postgresql://unit-test");
   vi.stubEnv("ADMIN_DELETE_TOKEN", "unit-test-value");
+  vi.stubEnv("NEXT_PUBLIC_ENABLE_FLAGS", "true");
   db.deleteMany.mockResolvedValue({ count: 1 });
   db.updateMany.mockResolvedValue({ count: 1 });
   db.update.mockResolvedValue({ flags: 1 });

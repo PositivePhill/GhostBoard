@@ -3,6 +3,7 @@ import { POST } from "@/app/api/messages/route";
 import { moderate } from "@/lib/moderation";
 
 const create = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/postingCap", () => ({ postingCap: vi.fn().mockResolvedValue(null) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { message: { create } } }));
 vi.mock("@/lib/moderation", () => ({ moderate: vi.fn() }));
 

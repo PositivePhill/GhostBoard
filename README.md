@@ -25,7 +25,8 @@
 - **Anonymous posting.** No sign-up, no profiles, no names. Posts are 1 to 2000 characters.
 - **24-hour expiry.** Every post expires 24 hours after it is created and is then hidden from the feed.
 - **Legal hold.** From `/admin`, a post can be preserved: it leaves the public feed and is skipped by cleanup and delete until released.
-- **Opportunistic cleanup.** Expired rows (except held ones) are deleted when the feed is loaded, so with no traffic they stay in the database until the next load. If cleanup fails, the API logs a warning and still serves the live feed.
+- **Cleanup.** Expired rows (except held ones) are deleted hourly by a Vercel cron job (`vercel.json`, needs `CRON_SECRET`) and also when the feed is loaded. On other hosts, call `/api/cron/cleanup` on a schedule. If cleanup on load fails, the API logs a warning and still serves the live feed.
+- **Privacy page.** `/privacy` describes what is stored and who processes it. Edit it if you run your own copy.
 - **Design.** Aurora fog background, glowing title, glass cards, and a countdown bar on every post. Plain CSS in `app/board.css`; motion is off when reduced motion is requested.
 - **Compose box.** Warns while you type if text looks like a phone number, email, address, or link, shows how full the post is, and confirms when it is sent.
 - **Pre-publish checks.** Contact details, street addresses, and links are blocked. Text is then screened by OpenAI moderation: posts are published, rejected, or held for admin review. If the check cannot run, the post is held. Best effort only.
@@ -39,7 +40,7 @@
 - **Moderation.** Public delete is off. A token-protected admin page reviews, keeps, and deletes posts.
 - **Live feed.** Auto-refreshes every 30 seconds and pauses while the compose box has text or a load, post, like, or flag request is running.
 
-**Current limits:** rate limits are best-effort (see [Rate limits](#rate-limits)). The like and flag API routes accept requests even when their buttons are hidden. See the [roadmap](#roadmap) before running this as an open public board.
+**Current limits:** rate limits are best-effort (see [Rate limits](#rate-limits)). See the [roadmap](#roadmap) before running this as an open public board.
 
 ## Tech stack
 
@@ -95,7 +96,8 @@ Open http://localhost:3000.
 | `ADMIN_DELETE_TOKEN` | Server | unset | Enables the admin page and admin delete. Never commit a real value |
 | `NEXT_PUBLIC_ALLOW_PUBLIC_DELETE` | Public | `false` | Set `true` to show a Remove button and let anyone delete any post, with no token. Leave off in production |
 | `NEXT_PUBLIC_ENABLE_LIKES` | Public | `true` | Set `false` to hide the like button |
-| `NEXT_PUBLIC_ENABLE_FLAGS` | Public | `false` | Set `true` to show the flag button |
+| `NEXT_PUBLIC_ENABLE_FLAGS` | Public | `false` | Set `true` to turn flagging on. Otherwise the button is hidden and the API refuses flags |
+| `CRON_SECRET` | Server | unset | Authorizes the hourly cleanup. Without it the cleanup address refuses everyone |
 | `FLAG_HIDE_THRESHOLD` | Server | `3` | Flags needed to hide a post from the feed. Invalid values fall back to `3` |
 
 `NEXT_PUBLIC_*` values are fixed at build time, so rebuild or redeploy after changing them.
@@ -136,6 +138,8 @@ Counts are held in memory, so each server instance counts separately and counts 
 
 `next.config.ts` sends a Content-Security-Policy, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` on every route. The policy allows inline scripts and styles, which Next.js needs on static pages, so it limits where content can load from but is not a full defence against injected scripts. Adding a third-party script, font, or image host means updating the policy. On Vercel previews it also blocks the Vercel toolbar.
 
+The whole board also has ceilings, whoever is posting: 30 saved posts per minute, 3000 per 24 hours, and 60 attempts per minute per server instance. A flood can still crowd out honest posts, but it cannot run through the database or moderation allowance unchecked.
+
 ## Moderation
 
 - **Held posts** show only in `/admin`, with **Approve** and **Delete** and a count of how many are waiting. They expire 24 hours after posting, like any other.
@@ -165,7 +169,6 @@ Until the schema exists on the target database, any API call that touches Prisma
 
 - Shared (durable) rate limiting across server instances
 - Server-enforced one like and one flag per visitor
-- Scheduled cleanup job so deletes do not depend on feed traffic
 
 ## License and credits
 

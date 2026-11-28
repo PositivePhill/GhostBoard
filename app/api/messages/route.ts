@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { cleanupExpiredMessages, defaultExpiresAt } from "@/lib/messages";
 import { getFlagHideThreshold } from "@/lib/flagThreshold";
 import { rateLimit } from "@/lib/rateLimit";
+import { postingCap } from "@/lib/postingCap";
 import { findBlockedContent } from "@/lib/prefilter";
 import { moderate } from "@/lib/moderation";
 import { findMood } from "@/lib/moods";
@@ -121,6 +122,15 @@ export async function POST(request: Request) {
 
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
+  }
+
+  // Checked before moderation, so a flood cannot use up the moderation allowance.
+  try {
+    const full = await postingCap();
+    if (full) return full;
+  } catch (e) {
+    console.error("[GhostBoard] posting cap check failed:", e);
+    return NextResponse.json({ error: "Failed to create message." }, { status: 500 });
   }
 
   const verdict = await moderate(content);
