@@ -12,6 +12,10 @@ export async function POST(request: Request, context: RouteContext) {
   const limited = rateLimit(request, "like", 30, 60_000);
   if (limited) return limited;
 
+  if (process.env.NEXT_PUBLIC_ENABLE_LIKES === "false") {
+    return NextResponse.json({ error: "Likes are turned off." }, { status: 404 });
+  }
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }
