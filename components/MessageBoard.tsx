@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fadeOpacity, formatTimeLeft } from "@/lib/countdown";
+import { appendUnique, fetchPage, fetchPages } from "@/lib/feedClient";
 
 type Message = {
   id: string;
@@ -73,6 +74,9 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   const [now, setNow] = useState(() => Date.now());
   // Calm notices (held for review, crisis support), separate from errors.
   const [notice, setNotice] = useState<string | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const pageCount = useRef(1);
 
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -84,6 +88,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
     submitting: false,
     feedRefreshing: false,
     loading: false,
+    loadingOlder: false,
     anyLikeBusy: false,
     anyFlagBusy: false,
   });
@@ -101,10 +106,9 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
       setError(null);
     }
     try {
-      const res = await fetch("/api/messages");
-      if (!res.ok) throw new Error("Failed to load messages");
-      const data = (await res.json()) as { messages: Message[] };
+      const data = await fetchPages<Message>(pageCount.current);
       setMessages(data.messages);
+      setNextCursor(data.nextCursor);
     } catch {
       if (!isRefresh) {
         setError("Could not load the feed. Try again.");
@@ -124,11 +128,28 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
     setFlaggedIds(readIdSet(LS_KEY_FLAGS));
   }, []);
 
+  async function loadOlder() {
+    if (!nextCursor || loadingOlder || feedRefreshing) return;
+    setLoadingOlder(true);
+    setError(null);
+    try {
+      const data = await fetchPage<Message>(nextCursor);
+      setMessages((prev) => appendUnique(prev, data.messages));
+      setNextCursor(data.nextCursor);
+      pageCount.current += 1;
+    } catch {
+      setError("Could not load older whispers. Try again.");
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
   guardRef.current = {
     draftNonEmpty: draft.length > 0,
     submitting,
     feedRefreshing,
     loading,
+    loadingOlder,
     anyLikeBusy: likeBusyIds.size > 0,
     anyFlagBusy: flagBusyIds.size > 0,
   };
@@ -136,7 +157,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
   useEffect(() => {
     const t = window.setInterval(() => {
       const g = guardRef.current;
-      if (g.loading || g.submitting || g.feedRefreshing) return;
+      if (g.loading || g.submitting || g.feedRefreshing || g.loadingOlder) return;
       if (g.draftNonEmpty) return;
       if (g.anyLikeBusy || g.anyFlagBusy) return;
       void load({ isRefresh: true });
@@ -331,7 +352,7 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             <button
               type="button"
               onClick={() => void load({ isRefresh: true })}
-              disabled={loading || submitting || feedRefreshing}
+              disabled={loading || submitting || feedRefreshing || loadingOlder}
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.165] bg-white/[0.05] px-3.5 py-2 font-mono text-[11px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050608] disabled:cursor-not-allowed disabled:opacity-[0.42]"
             >
               <span aria-hidden>{feedRefreshing ? "◌" : "↻"}</span>
@@ -504,6 +525,17 @@ export function MessageBoard({ allowPublicDelete, enableLikes, enableFlags }: Me
             })}
           </ul>
         )}
+
+        {!loading && nextCursor ? (
+          <button
+            type="button"
+            onClick={() => void loadOlder()}
+            disabled={loadingOlder || feedRefreshing}
+            className="self-center rounded-lg border border-white/[0.165] bg-white/[0.05] px-4 py-2.5 font-mono text-[12px] text-cyan-100/92 transition-colors hover:border-white/25 hover:bg-white/[0.08] focus-visible:ring-2 focus-visible:ring-cyan-300/58 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-[0.42]"
+          >
+            {loadingOlder ? "Loading…" : "Load older whispers"}
+          </button>
+        ) : null}
       </section>
     </div>
   );

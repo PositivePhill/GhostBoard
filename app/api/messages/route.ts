@@ -5,35 +5,55 @@ import { getFlagHideThreshold } from "@/lib/flagThreshold";
 import { rateLimit } from "@/lib/rateLimit";
 import { findBlockedContent } from "@/lib/prefilter";
 import { moderate } from "@/lib/moderation";
+import { decodeCursor, encodeCursor } from "@/lib/feedCursor";
 
 const MAX_CONTENT_LENGTH = 2000;
 const MIN_CONTENT_LENGTH = 1;
+const PAGE_SIZE = 30;
 
 function databaseNotConfiguredResponse() {
   return NextResponse.json({ error: "Database is not configured." }, { status: 500 });
 }
 
-export async function GET() {
+/** One page of the feed, newest first. `?before=<nextCursor>` returns older posts. */
+export async function GET(request: Request) {
+  const before = new URL(request.url).searchParams.get("before");
+  const cursor = before === null ? null : decodeCursor(before);
+  if (before !== null && !cursor) {
+    return NextResponse.json({ error: "Invalid cursor." }, { status: 400 });
+  }
+
   if (!process.env.DATABASE_URL) {
     return databaseNotConfiguredResponse();
   }
 
   const now = new Date();
-  try {
-    await cleanupExpiredMessages();
-  } catch (e) {
-    console.warn("[GhostBoard] cleanupExpiredMessages failed:", e);
+  // Cleanup runs on the first page only, not on every "load older".
+  if (!cursor) {
+    try {
+      await cleanupExpiredMessages();
+    } catch (e) {
+      console.warn("[GhostBoard] cleanupExpiredMessages failed:", e);
+    }
   }
 
   try {
     const threshold = getFlagHideThreshold();
-    const messages = await prisma.message.findMany({
+    const rows = await prisma.message.findMany({
       where: {
         expiresAt: { gt: now },
         pending: false,
         flags: { lt: threshold },
+        ...(cursor && {
+          OR: [
+            { createdAt: { lt: cursor.createdAt } },
+            { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+          ],
+        }),
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      // One extra row tells us whether an older page exists.
+      take: PAGE_SIZE + 1,
       select: {
         id: true,
         content: true,
@@ -43,7 +63,11 @@ export async function GET() {
       },
     });
 
-    return NextResponse.json({ messages });
+    const messages = rows.slice(0, PAGE_SIZE);
+    const last = messages.at(-1);
+    const nextCursor = rows.length > PAGE_SIZE && last ? encodeCursor(last) : null;
+
+    return NextResponse.json({ messages, nextCursor });
   } catch (e) {
     console.error("[GhostBoard] GET /api/messages failed:", e);
     return NextResponse.json({ error: "Failed to load messages." }, { status: 500 });
